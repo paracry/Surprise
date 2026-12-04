@@ -1,0 +1,3044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>For Tanu ji — 3D Glowing Bouquet</title>
+  <style>
+    /* =========================================================================
+       1. BASE RESET & PITCH-BLACK THEME TOKENS (ZERO EXTERNAL DEPENDENCIES)
+       ========================================================================= */
+    :root {
+      --bg-glass: rgba(14, 13, 20, 0.78);
+      --border-glass: rgba(255, 255, 255, 0.14);
+      --text-main: #f7f4f8;
+      --text-muted: #a8a2b0;
+      --gold: #e6c67c;
+      --font-serif: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, "Times New Roman", serif;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: #000000;
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Full-Viewport Pitch-Black WebGL2 Canvas */
+    #scene-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      display: block;
+      width: 100vw;
+      height: 100dvh;
+      background-color: #000000;
+      touch-action: none;
+      cursor: grab;
+    }
+    #scene-canvas:active {
+      cursor: grabbing;
+    }
+
+    .glass {
+      background: var(--bg-glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-glass);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.88);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: none;
+      background: transparent;
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: transform 0.14s ease, background-color 0.2s ease, opacity 0.28s ease;
+    }
+    .btn:active {
+      transform: scale(0.95);
+    }
+
+    /* =========================================================================
+       2. QUIRKY CLOUD "TAP ME" THOUGHT BUBBLE BESIDE WRAPPED GIFT BOX
+       ========================================================================= */
+    #gift-cloud-wrap {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      /* Positioned right beside the upper-right corner of the 3D gift box */
+      transform: translate(calc(clamp(42px, 11vw, 88px)), calc(-1 * clamp(118px, 21vh, 178px)));
+      z-index: 28;
+      pointer-events: auto;
+      cursor: pointer;
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+    #gift-cloud-wrap.hidden-cloud {
+      opacity: 0;
+      transform: translate(calc(clamp(42px, 11vw, 88px)), calc(-1 * clamp(140px, 24vh, 200px))) scale(0.84);
+      pointer-events: none !important;
+    }
+
+    .cloud-bob {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      animation: cloudBob 3.8s ease-in-out infinite;
+      filter: drop-shadow(0 8px 22px rgba(235, 204, 134, 0.24));
+    }
+    .cloud-bob:active {
+      transform: scale(0.94);
+    }
+
+    @keyframes cloudBob {
+      0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
+      50%      { transform: translateY(-9px) rotate(1.5deg); }
+    }
+
+    .cloud-svg {
+      width: 112px;
+      height: 76px;
+      display: block;
+      overflow: visible;
+    }
+
+    .cloud-text {
+      position: absolute;
+      top: 46%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-weight: 600;
+      font-size: 14.5px;
+      letter-spacing: 0.02em;
+      color: #1c1522;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    /* =========================================================================
+       3. TOP BAR (MINIMAL DENSITY SLIDER + EYE TOGGLE)
+       ========================================================================= */
+    #hud-top {
+      position: fixed;
+      top: calc(14px + env(safe-area-inset-top));
+      left: calc(14px + env(safe-area-inset-left));
+      right: calc(14px + env(safe-area-inset-right));
+      z-index: 35;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    #hud-top.wrapped-hidden {
+      opacity: 0;
+      transform: translateY(-14px);
+      pointer-events: none !important;
+    }
+    #hud-top.wrapped-hidden * {
+      pointer-events: none !important;
+    }
+
+    #density-pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 38px;
+      padding: 0 13px;
+      border-radius: 999px;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    #density-pill.ui-hidden {
+      opacity: 0;
+      transform: translateY(-12px);
+      pointer-events: none !important;
+    }
+
+    .density-label {
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: rgba(242, 238, 246, 0.80);
+      white-space: nowrap;
+    }
+
+    .density-val {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #f9e9c4;
+      min-width: 30px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    #slider-density {
+      -webkit-appearance: none;
+      appearance: none;
+      width: clamp(86px, 24vw, 132px);
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.24);
+      outline: none;
+      cursor: pointer;
+    }
+    #slider-density::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #f9e9c4;
+      border: 1px solid rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(236, 204, 134, 0.55);
+    }
+    #slider-density::-moz-range-thumb {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #f9e9c4;
+      border: 1px solid rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(236, 204, 134, 0.55);
+    }
+
+    #btn-eye {
+      pointer-events: auto;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      color: rgba(255, 255, 255, 0.92);
+      transition: opacity 0.35s ease, background-color 0.2s ease, transform 0.14s ease;
+    }
+    #btn-eye:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+    #btn-eye.stealth {
+      opacity: 0.16;
+      background: rgba(255, 255, 255, 0.05);
+      border-color: rgba(255, 255, 255, 0.12);
+      box-shadow: none;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+    #btn-eye.stealth:hover {
+      opacity: 0.72;
+    }
+
+    /* =========================================================================
+       4. PERSISTENT FLASHING HINT PILL & CLEAN BOTTOM BAR (NO SETTINGS ICON)
+       ========================================================================= */
+    #hint-pill {
+      position: fixed;
+      left: 50%;
+      bottom: calc(66px + env(safe-area-inset-bottom));
+      transform: translateX(-50%) translateY(6px);
+      z-index: 22;
+      pointer-events: none;
+      padding: 5px 13px;
+      border-radius: 999px;
+      background: rgba(14, 13, 20, 0.62);
+      border: 1px solid rgba(235, 204, 134, 0.28);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      font-size: 11px;
+      color: rgba(248, 240, 224, 0.92);
+      white-space: nowrap;
+      max-width: calc(100vw - 20px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      opacity: 0;
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+    #hint-pill.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+      animation: hintFlash 2.2s ease-in-out infinite;
+    }
+
+    @keyframes hintFlash {
+      0%, 100% {
+        opacity: 0.52;
+        border-color: rgba(235, 204, 134, 0.22);
+        box-shadow: 0 0 8px rgba(235, 204, 134, 0.08);
+      }
+      50% {
+        opacity: 1;
+        border-color: rgba(242, 214, 146, 0.68);
+        box-shadow: 0 0 18px rgba(235, 204, 134, 0.30);
+      }
+    }
+
+    .hint-arrow {
+      display: inline-block;
+      margin-left: 2px;
+      color: #f7d58b;
+      font-weight: 700;
+      animation: arrowBob 1.6s ease-in-out infinite;
+    }
+
+    @keyframes arrowBob {
+      0%, 100% { transform: translateY(0px); }
+      50%      { transform: translateY(2.5px); }
+    }
+
+    #hud-bottom {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: calc(14px + env(safe-area-inset-bottom));
+      z-index: 25;
+      pointer-events: none;
+      display: flex;
+      justify-content: center;
+      padding: 0 8px;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    #hud-bottom.ui-hidden {
+      opacity: 0;
+      transform: translateY(18px);
+      pointer-events: none !important;
+    }
+    #hud-bottom.ui-hidden * {
+      pointer-events: none !important;
+    }
+
+    .bottom-pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 4px 6px 4px 4px;
+      border-radius: 999px;
+      max-width: 100%;
+    }
+
+    .icon-pill-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      color: rgba(255, 255, 255, 0.90);
+    }
+    .icon-pill-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .switch-btn {
+      padding: 5px 10px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-align: left;
+      min-width: 0;
+    }
+    .switch-btn:hover {
+      background: rgba(255, 255, 255, 0.10);
+    }
+    .switch-icon {
+      font-size: 13.5px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .switch-meta {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.12;
+      min-width: 0;
+    }
+    .switch-label {
+      font-size: 8.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+    .switch-val {
+      font-size: 11px;
+      font-weight: 600;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 82px;
+    }
+    @media (max-width: 390px) {
+      .switch-btn { padding: 5px 8px; gap: 5px; }
+      .switch-val { max-width: 68px; font-size: 10.5px; }
+      .icon-pill-btn { width: 32px; height: 32px; }
+    }
+
+    .divider-v {
+      width: 1px;
+      height: 20px;
+      background: rgba(255, 255, 255, 0.13);
+      flex-shrink: 0;
+    }
+
+    .palette-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      box-shadow: 0 0 8px currentColor;
+    }
+
+    #toast {
+      position: fixed;
+      top: calc(62px + env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      pointer-events: none;
+      display: none;
+      align-items: center;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      color: #ffffff;
+      white-space: nowrap;
+    }
+
+    #gl-fallback {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: #000000;
+      padding: 24px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Pure #000000 Full-Viewport WebGL2 Canvas -->
+  <canvas id="scene-canvas" aria-label="Interactive 3D Wrapped Gift and Glowing Particle Bouquet for Tanu ji"></canvas>
+
+  <!-- Quirky Fluffy Cloud Thought Bubble ("tap me") Beside Wrapped 3D Gift Box -->
+  <div id="gift-cloud-wrap" role="button" tabindex="0" aria-label="Tap to open gift">
+    <div class="cloud-bob">
+      <svg class="cloud-svg" viewBox="0 0 120 84" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- Fluffy Cloud Silhouette -->
+        <path d="M32 58H86C97.046 58 106 49.046 106 38C106 28.1 98.8 19.9 89.3 18.3C86.2 9.4 77.8 3 67.8 3C57.6 3 49 9.7 46 18.9C44.1 18.3 42.1 18 40 18C28.954 18 20 26.954 20 38C20 40.3 20.4 42.5 21.1 44.5C15.9 46.2 12 51.1 12 57C12 57.5 12.1 58 12.2 58H32Z" fill="#FFF9F0" fill-opacity="0.96" stroke="#E8C984" stroke-width="1.8" stroke-linejoin="round" />
+        <!-- Two Tiny Trailing Thought-Bubble Dots Pointing Down-Left Toward Box -->
+        <circle cx="24" cy="67" r="4.4" fill="#FFF9F0" fill-opacity="0.94" stroke="#E8C984" stroke-width="1.4" />
+        <circle cx="13" cy="76" r="2.7" fill="#FFF9F0" fill-opacity="0.90" stroke="#E8C984" stroke-width="1.2" />
+      </svg>
+      <span class="cloud-text">tap me</span>
+    </div>
+  </div>
+
+  <!-- Top Bar: Minimal Density Slider + Eye Toggle (Hidden During Wrapped State) -->
+  <div id="hud-top" class="wrapped-hidden">
+    <div id="density-pill" class="glass">
+      <span class="density-label">Density</span>
+      <input id="slider-density" type="range" min="100000" max="300000" step="20000" value="240000" aria-label="Particle Density" />
+      <span id="density-val" class="density-val">240k</span>
+    </div>
+
+    <button id="btn-eye" type="button" class="btn glass" title="Hide or Show Controls" aria-label="Hide or Show Controls">
+      <svg id="eye-open-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+        <line x1="1" y1="1" x2="23" y2="23" />
+      </svg>
+      <svg id="eye-closed-svg" style="display:none" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+        <circle cx="12" cy="12" r="3" />
+      </svg>
+    </button>
+  </div>
+
+  <!-- Persistent Gently Flashing Hint Pill (stays until any bottom-bar button is tapped) -->
+  <div id="hint-pill">Drag to spin · Pinch to zoom · Tap buttons below <span class="hint-arrow">↓</span></div>
+
+  <!-- Clean Bottom Frosted-Glass Pill Bar (Replay, Flower, Colors, Card) -->
+  <div id="hud-bottom" class="ui-hidden">
+    <div class="bottom-pill glass">
+      <!-- Replay Icon Button -->
+      <button id="btn-replay-bar" type="button" class="btn icon-pill-btn" title="Replay Bloom" aria-label="Replay Bloom">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="1 4 1 10 7 10" />
+          <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+        </svg>
+      </button>
+
+      <div class="divider-v"></div>
+
+      <!-- Flower Type Switcher -->
+      <button id="btn-flower" type="button" class="btn switch-btn" title="Switch Flower Type">
+        <span id="flower-icon" class="switch-icon">🌷</span>
+        <span class="switch-meta">
+          <span class="switch-label">Flower</span>
+          <span id="flower-val" class="switch-val">Tulips</span>
+        </span>
+      </button>
+
+      <div class="divider-v"></div>
+
+      <!-- Palette Switcher -->
+      <button id="btn-palette" type="button" class="btn switch-btn" title="Switch Color Palette">
+        <span id="palette-dot" class="palette-dot" style="background:#f472b6; color:#f472b6;"></span>
+        <span class="switch-meta">
+          <span class="switch-label">Colors</span>
+          <span id="palette-val" class="switch-val">Rose &amp; Blush</span>
+        </span>
+      </button>
+
+      <div class="divider-v"></div>
+
+      <!-- Card Style Switcher -->
+      <button id="btn-card-style" type="button" class="btn switch-btn" title="Switch Card Style">
+        <span class="switch-icon">🃏</span>
+        <span class="switch-meta">
+          <span class="switch-label">Card</span>
+          <span id="card-val" class="switch-val">Midnight Gold</span>
+        </span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Floating Toast -->
+  <div id="toast" class="glass">Tulips</div>
+
+  <!-- WebGL2 Fallback Notice -->
+  <div id="gl-fallback">
+    <div class="glass" style="max-width:320px; padding:24px; border-radius:20px;">
+      <h2 style="margin:0 0 8px; font-size:16px;">WebGL2 Required</h2>
+      <p style="margin:0; font-size:13px; color:#a8a2b0; line-height:1.5;">
+        Please open this gift in Chrome, Safari, or Edge with WebGL2 enabled to view the 3D glowing bouquet.
+      </p>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // =======================================================================
+      // 1. CONSTANTS, 5 FLOWERS (NO LOTUS), 6 VIBRANT PALETTES, 4 CARD STYLES
+      // =======================================================================
+      const $ = (id) => document.getElementById(id);
+      const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+      const lerp = (a, b, t) => a + (b - a) * t;
+
+      const FLOWERS = [
+        { id: 'tulips',     name: 'Tulips',     icon: '🌷', defaultPalette: 0 },
+        { id: 'roses',      name: 'Roses',      icon: '🌹', defaultPalette: 1 },
+        { id: 'sunflowers', name: 'Sunflowers', icon: '🌻', defaultPalette: 2 },
+        { id: 'lilies',     name: 'Lilies',     icon: '🌺', defaultPalette: 3 },
+        { id: 'mixed',      name: 'Mixed',      icon: '💐', defaultPalette: 0 }
+      ];
+
+      const CARD_STYLES = [
+        {
+          name: 'Midnight Gold',
+          paper: '#0a0d16',
+          paperCenter: '#13192a',
+          paperEdge: [0.68, 0.56, 0.32],
+          grainDark: 'rgba(0, 0, 0, 0.22)',
+          grainLight: 'rgba(236, 204, 134, 0.04)',
+          border: '#d9b76c',
+          msgInk: '#f3e5c3',
+          nameInk: '#f7d58b',
+          sigInk: 'rgba(243, 229, 195, 0.56)',
+          motif: '#d9b76c'
+        },
+        {
+          name: 'Warm Ivory',
+          paper: '#f5efe6',
+          paperCenter: '#fbf8f2',
+          paperEdge: [0.85, 0.79, 0.72],
+          grainDark: 'rgba(92, 70, 52, 0.045)',
+          grainLight: 'rgba(255, 255, 255, 0.07)',
+          border: '#b59254',
+          msgInk: '#362a26',
+          nameInk: '#241918',
+          sigInk: 'rgba(54, 42, 38, 0.54)',
+          motif: '#b38d50'
+        },
+        {
+          name: 'Blush Linen',
+          paper: '#f6e7e9',
+          paperCenter: '#fcf3f4',
+          paperEdge: [0.88, 0.78, 0.80],
+          grainDark: 'rgba(116, 62, 74, 0.045)',
+          grainLight: 'rgba(255, 255, 255, 0.07)',
+          border: '#c2888a',
+          msgInk: '#3b242c',
+          nameInk: '#2b151e',
+          sigInk: 'rgba(59, 36, 44, 0.54)',
+          motif: '#ba7d80'
+        },
+        {
+          name: 'Velvet Rose',
+          paper: '#240912',
+          paperCenter: '#38101d',
+          paperEdge: [0.64, 0.50, 0.28],
+          grainDark: 'rgba(0, 0, 0, 0.22)',
+          grainLight: 'rgba(242, 206, 140, 0.035)',
+          border: '#d6b16a',
+          msgInk: '#f4e3c1',
+          nameInk: '#f9d892',
+          sigInk: 'rgba(244, 227, 193, 0.56)',
+          motif: '#d6b16a'
+        }
+      ];
+
+      // 6 High-Contrast, Luminous Color Palettes (lifted bases so reds/pinks/golds pop vividly on #000000)
+      const PALETTES = [
+        {
+          name: 'Rose & Blush',
+          dot: '#f472b6',
+          bloomStrength: 0.76,
+          bloomThreshold: 0.20,
+          bloomTint: [1.08, 0.94, 1.00],
+          bounceTint: [1.00, 0.74, 0.86],
+          petals: [
+            { base: [0.68, 0.08, 0.28], mid: [0.98, 0.28, 0.56], tip: [1.00, 0.84, 0.92] },
+            { base: [0.76, 0.16, 0.36], mid: [1.00, 0.46, 0.68], tip: [1.00, 0.90, 0.96] },
+            { base: [0.82, 0.24, 0.34], mid: [1.00, 0.56, 0.62], tip: [1.00, 0.92, 0.90] }
+          ],
+          rose:   { base: [0.42, 0.02, 0.07], mid: [0.96, 0.08, 0.18], tip: [1.00, 0.48, 0.52] },
+          sun:    { base: [0.96, 0.54, 0.04], mid: [1.00, 0.84, 0.08], tip: [1.00, 0.98, 0.52] },
+          lily:   { base: [0.68, 0.06, 0.34], mid: [1.00, 0.26, 0.62], tip: [1.00, 0.96, 0.98] },
+          stamen: [1.00, 0.90, 0.30],
+          stem:   { lo: [0.08, 0.38, 0.16], hi: [0.24, 0.80, 0.34] },
+          leaf:   { lo: [0.06, 0.38, 0.16], hi: [0.28, 0.88, 0.40], rim: [0.56, 1.00, 0.60] },
+          ribbon: { lo: [0.86, 0.66, 0.36], hi: [1.00, 0.95, 0.76] },
+          baby:   [1.00, 0.97, 0.95],
+          dust:   [[1.00, 0.86, 0.56], [1.00, 0.66, 0.82]]
+        },
+        {
+          name: 'Velvet Crimson',
+          dot: '#f43f5e',
+          bloomStrength: 0.80,
+          bloomThreshold: 0.18,
+          bloomTint: [1.14, 0.86, 0.90],
+          bounceTint: [1.00, 0.46, 0.52],
+          petals: [
+            { base: [0.44, 0.02, 0.06], mid: [0.96, 0.07, 0.16], tip: [1.00, 0.46, 0.50] },
+            { base: [0.52, 0.03, 0.08], mid: [1.00, 0.12, 0.20], tip: [1.00, 0.56, 0.58] },
+            { base: [0.40, 0.02, 0.07], mid: [0.90, 0.06, 0.16], tip: [1.00, 0.44, 0.52] }
+          ],
+          rose:   { base: [0.42, 0.02, 0.06], mid: [0.98, 0.07, 0.15], tip: [1.00, 0.48, 0.46] },
+          sun:    { base: [0.92, 0.36, 0.04], mid: [1.00, 0.70, 0.10], tip: [1.00, 0.92, 0.42] },
+          lily:   { base: [0.48, 0.03, 0.10], mid: [0.96, 0.12, 0.26], tip: [1.00, 0.78, 0.80] },
+          stamen: [1.00, 0.88, 0.26],
+          stem:   { lo: [0.06, 0.34, 0.14], hi: [0.20, 0.74, 0.32] },
+          leaf:   { lo: [0.06, 0.36, 0.15], hi: [0.24, 0.82, 0.36], rim: [0.48, 0.98, 0.54] },
+          ribbon: { lo: [0.86, 0.62, 0.24], hi: [1.00, 0.92, 0.60] },
+          baby:   [1.00, 0.96, 0.94],
+          dust:   [[1.00, 0.84, 0.42], [1.00, 0.38, 0.50]]
+        },
+        {
+          name: 'Sunflower Gold',
+          dot: '#facc15',
+          bloomStrength: 0.76,
+          bloomThreshold: 0.20,
+          bloomTint: [1.10, 1.00, 0.84],
+          bounceTint: [1.00, 0.84, 0.48],
+          petals: [
+            { base: [0.88, 0.40, 0.04], mid: [1.00, 0.78, 0.10], tip: [1.00, 0.96, 0.52] },
+            { base: [0.92, 0.48, 0.06], mid: [1.00, 0.86, 0.16], tip: [1.00, 0.98, 0.62] },
+            { base: [0.84, 0.32, 0.04], mid: [1.00, 0.70, 0.10], tip: [1.00, 0.94, 0.48] }
+          ],
+          rose:   { base: [0.56, 0.16, 0.03], mid: [0.98, 0.54, 0.08], tip: [1.00, 0.90, 0.42] },
+          sun:    { base: [0.98, 0.52, 0.02], mid: [1.00, 0.84, 0.06], tip: [1.00, 0.98, 0.50] },
+          lily:   { base: [0.82, 0.36, 0.04], mid: [1.00, 0.76, 0.16], tip: [1.00, 0.98, 0.80] },
+          stamen: [1.00, 0.90, 0.26],
+          stem:   { lo: [0.09, 0.38, 0.12], hi: [0.28, 0.82, 0.28] },
+          leaf:   { lo: [0.08, 0.40, 0.13], hi: [0.32, 0.90, 0.34], rim: [0.62, 1.00, 0.50] },
+          ribbon: { lo: [0.88, 0.64, 0.28], hi: [1.00, 0.94, 0.68] },
+          baby:   [1.00, 0.98, 0.90],
+          dust:   [[1.00, 0.90, 0.40], [1.00, 0.74, 0.34]]
+        },
+        {
+          name: 'Stargazer Berry',
+          dot: '#ec4899',
+          bloomStrength: 0.78,
+          bloomThreshold: 0.19,
+          bloomTint: [1.10, 0.92, 1.06],
+          bounceTint: [1.00, 0.70, 0.90],
+          petals: [
+            { base: [0.68, 0.06, 0.36], mid: [1.00, 0.26, 0.64], tip: [1.00, 0.94, 0.98] },
+            { base: [0.74, 0.10, 0.42], mid: [1.00, 0.38, 0.70], tip: [1.00, 0.96, 0.99] },
+            { base: [0.60, 0.06, 0.34], mid: [0.96, 0.22, 0.58], tip: [1.00, 0.90, 0.96] }
+          ],
+          rose:   { base: [0.46, 0.03, 0.18], mid: [0.96, 0.16, 0.48], tip: [1.00, 0.76, 0.88] },
+          sun:    { base: [0.94, 0.44, 0.06], mid: [1.00, 0.80, 0.14], tip: [1.00, 0.96, 0.56] },
+          lily:   { base: [0.68, 0.05, 0.34], mid: [1.00, 0.24, 0.62], tip: [1.00, 0.98, 1.00] },
+          stamen: [1.00, 0.66, 0.14],
+          stem:   { lo: [0.08, 0.38, 0.15], hi: [0.24, 0.82, 0.34] },
+          leaf:   { lo: [0.08, 0.40, 0.16], hi: [0.28, 0.90, 0.38], rim: [0.56, 1.00, 0.56] },
+          ribbon: { lo: [0.86, 0.68, 0.38], hi: [1.00, 0.96, 0.78] },
+          baby:   [1.00, 0.96, 0.98],
+          dust:   [[1.00, 0.76, 0.94], [1.00, 0.90, 0.50]]
+        },
+        {
+          name: 'Moonlit Lilac',
+          dot: '#c084fc',
+          bloomStrength: 0.78,
+          bloomThreshold: 0.19,
+          bloomTint: [0.96, 0.94, 1.14],
+          bounceTint: [0.84, 0.76, 1.00],
+          petals: [
+            { base: [0.36, 0.12, 0.68], mid: [0.72, 0.44, 1.00], tip: [0.96, 0.92, 1.00] },
+            { base: [0.28, 0.22, 0.72], mid: [0.62, 0.58, 1.00], tip: [0.92, 0.96, 1.00] },
+            { base: [0.48, 0.16, 0.70], mid: [0.84, 0.52, 1.00], tip: [0.98, 0.94, 1.00] }
+          ],
+          rose:   { base: [0.28, 0.08, 0.50], mid: [0.72, 0.34, 0.96], tip: [0.96, 0.88, 1.00] },
+          sun:    { base: [0.68, 0.52, 0.20], mid: [0.98, 0.86, 0.48], tip: [1.00, 0.98, 0.86] },
+          lily:   { base: [0.42, 0.14, 0.68], mid: [0.78, 0.48, 1.00], tip: [0.98, 0.96, 1.00] },
+          stamen: [1.00, 0.94, 0.66],
+          stem:   { lo: [0.06, 0.34, 0.32], hi: [0.18, 0.74, 0.64] },
+          leaf:   { lo: [0.06, 0.36, 0.34], hi: [0.24, 0.84, 0.72], rim: [0.50, 0.98, 0.88] },
+          ribbon: { lo: [0.72, 0.78, 0.90], hi: [0.98, 0.99, 1.00] },
+          baby:   [0.96, 0.97, 1.00],
+          dust:   [[0.86, 0.78, 1.00], [0.76, 0.96, 1.00]]
+        },
+        {
+          name: 'Ivory & Gold',
+          dot: '#f5e1a4',
+          bloomStrength: 0.72,
+          bloomThreshold: 0.22,
+          bloomTint: [1.08, 1.02, 0.90],
+          bounceTint: [1.00, 0.94, 0.76],
+          petals: [
+            { base: [0.68, 0.56, 0.36], mid: [0.96, 0.90, 0.78], tip: [1.00, 0.99, 0.96] },
+            { base: [0.74, 0.60, 0.34], mid: [0.98, 0.92, 0.74], tip: [1.00, 0.99, 0.92] },
+            { base: [0.64, 0.52, 0.38], mid: [0.94, 0.88, 0.82], tip: [1.00, 0.98, 0.96] }
+          ],
+          rose:   { base: [0.54, 0.42, 0.26], mid: [0.94, 0.86, 0.72], tip: [1.00, 0.99, 0.94] },
+          sun:    { base: [0.86, 0.56, 0.10], mid: [1.00, 0.86, 0.30], tip: [1.00, 0.98, 0.78] },
+          lily:   { base: [0.66, 0.56, 0.34], mid: [0.98, 0.92, 0.80], tip: [1.00, 0.99, 0.98] },
+          stamen: [1.00, 0.88, 0.34],
+          stem:   { lo: [0.08, 0.34, 0.18], hi: [0.24, 0.70, 0.38] },
+          leaf:   { lo: [0.08, 0.36, 0.20], hi: [0.28, 0.78, 0.44], rim: [0.52, 0.94, 0.60] },
+          ribbon: { lo: [0.86, 0.68, 0.32], hi: [1.00, 0.96, 0.72] },
+          baby:   [1.00, 0.99, 0.94],
+          dust:   [[1.00, 0.92, 0.60], [1.00, 0.98, 0.88]]
+        }
+      ];
+
+      const state = {
+        phase: 'wrapped',     // 'wrapped' | 'opening' | 'bouquet'
+        openElapsed: 0,
+        openDuration: 3.3,
+        morphElapsed: 1.35,
+        morphDuration: 1.35,
+        flowerIdx: 0,         // Tulips default
+        paletteIdx: 0,        // Rose & Blush default
+        manualPaletteOverride: false,
+        cardStyleIdx: 0,      // Midnight Gold default
+        density: 240000,      // 100,000 .. 300,000 (default 240,000)
+        uiHidden: false,
+        hintDismissed: false,
+        simTime: 0,
+        // Physics-based Swipe-to-Steer Directional Momentum
+        yaw: 0.22,
+        pitch: 0.16,
+        yawVel: 0.22,         // rad/s
+        pitchVel: 0.0,        // rad/s
+        yawDir: 1,            // +1 = rightward, -1 = leftward
+        pitchDir: 0,          // +1 / -1 / 0
+        isDragging: false,
+        zoom: 1.0,
+        targetZoom: 1.0
+      };
+
+      // Fast deterministic PRNG (Mulberry32)
+      function createRng(seed) {
+        let a = seed >>> 0;
+        return () => {
+          a |= 0;
+          a = (a + 0x6D2B79F5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      let toastTimer = null;
+      function showToast(msg, ms = 1350) {
+        const el = $('toast');
+        if (!el) return;
+        if (toastTimer) clearTimeout(toastTimer);
+        el.textContent = msg;
+        el.style.display = 'flex';
+        toastTimer = setTimeout(() => { el.style.display = 'none'; }, ms);
+      }
+
+      function updateHintVisibility() {
+        const pill = $('hint-pill');
+        if (!pill) return;
+        const shouldShow = state.phase !== 'wrapped' && !state.uiHidden && !state.hintDismissed;
+        pill.classList.toggle('visible', shouldShow);
+      }
+
+      function dismissOpeningHint() {
+        if (state.hintDismissed) return;
+        state.hintDismissed = true;
+        updateHintVisibility();
+      }
+
+      function syncPaletteUI() {
+        const pal = PALETTES[state.paletteIdx];
+        $('palette-dot').style.background = pal.dot;
+        $('palette-dot').style.color = pal.dot;
+        $('palette-val').textContent = pal.name;
+      }
+
+      // =======================================================================
+      // 2. PROCEDURAL HIGH-RES TEXTURES (FLORIST CARD FRONT/BACK + GIFT TAG)
+      // =======================================================================
+      const CARD_TEX_W = 1024;
+      const CARD_TEX_H = 680;
+      const cardFrontCanvas = document.createElement('canvas');
+      cardFrontCanvas.width = CARD_TEX_W;
+      cardFrontCanvas.height = CARD_TEX_H;
+      const cardFrontCtx = cardFrontCanvas.getContext('2d');
+
+      const cardBackCanvas = document.createElement('canvas');
+      cardBackCanvas.width = CARD_TEX_W;
+      cardBackCanvas.height = CARD_TEX_H;
+      const cardBackCtx = cardBackCanvas.getContext('2d');
+
+      const giftTagCanvas = document.createElement('canvas');
+      giftTagCanvas.width = 512;
+      giftTagCanvas.height = 256;
+      const giftTagCtx = giftTagCanvas.getContext('2d');
+
+      function drawPaperGrain(ctx, w, h, style) {
+        const bg = ctx.createRadialGradient(w * 0.5, h * 0.42, w * 0.08, w * 0.5, h * 0.5, w * 0.68);
+        bg.addColorStop(0, style.paperCenter);
+        bg.addColorStop(1, style.paper);
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        const rng = createRng(7711);
+        ctx.lineWidth = 1;
+        for (let i = 0; i < 1500; i++) {
+          const x = rng() * w;
+          const y = rng() * h;
+          const len = 4 + rng() * 14;
+          const ang = rng() * Math.PI * 2;
+          ctx.strokeStyle = i % 2 === 0 ? style.grainDark : style.grainLight;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+          ctx.stroke();
+        }
+      }
+
+      function drawOrnateBorder(ctx, w, h, color) {
+        const pad = 26;
+        const r = 16;
+        const bw = w - pad * 2;
+        const bh = h - pad * 2;
+
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.8;
+        ctx.globalAlpha = 0.88;
+        ctx.beginPath();
+        ctx.moveTo(pad + r, pad);
+        ctx.lineTo(pad + bw - r, pad);
+        ctx.quadraticCurveTo(pad + bw, pad, pad + bw, pad + r);
+        ctx.lineTo(pad + bw, pad + bh - r);
+        ctx.quadraticCurveTo(pad + bw, pad + bh, pad + bw - r, pad + bh);
+        ctx.lineTo(pad + r, pad + bh);
+        ctx.quadraticCurveTo(pad, pad + bh, pad, pad + bh - r);
+        ctx.lineTo(pad, pad + r);
+        ctx.quadraticCurveTo(pad, pad, pad + r, pad);
+        ctx.closePath();
+        ctx.stroke();
+
+        const pad2 = 35;
+        ctx.lineWidth = 1.2;
+        ctx.globalAlpha = 0.44;
+        ctx.strokeRect(pad2, pad2, w - pad2 * 2, h - pad2 * 2);
+
+        ctx.fillStyle = color;
+        ctx.globalAlpha = 0.85;
+        const corners = [
+          [pad2, pad2], [w - pad2, pad2], [pad2, h - pad2], [w - pad2, h - pad2]
+        ];
+        for (const [cx, cy] of corners) {
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - 5);
+          ctx.lineTo(cx + 5, cy);
+          ctx.lineTo(cx, cy + 5);
+          ctx.lineTo(cx - 5, cy);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawBotanicalMotif(ctx, cx, cy, scale, color) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(scale, scale);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        ctx.beginPath();
+        ctx.moveTo(0, 11);
+        ctx.bezierCurveTo(-13, 1, -12, -18, 0, -26);
+        ctx.bezierCurveTo(12, -18, 13, 1, 0, 11);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(-2, 10);
+        ctx.bezierCurveTo(-20, 3, -22, -14, -10, -21);
+        ctx.moveTo(2, 10);
+        ctx.bezierCurveTo(20, 3, 22, -14, 10, -21);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(0, 11);
+        ctx.lineTo(0, 32);
+        ctx.moveTo(0, 26);
+        ctx.quadraticCurveTo(-12, 22, -15, 14);
+        ctx.moveTo(0, 26);
+        ctx.quadraticCurveTo(12, 22, 15, 14);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Crisp vibrant pink heart drawn via canvas bezier path (matches 🩷 identically on every device)
+      function drawPinkHeart(ctx, cx, cy, size) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        const s = size / 32;
+        ctx.scale(s, s);
+        const grad = ctx.createRadialGradient(-5, -8, 2, 0, 0, 22);
+        grad.addColorStop(0, '#ffb3d9');
+        grad.addColorStop(0.45, '#ff5fa2');
+        grad.addColorStop(1, '#e11d74');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(0, 14);
+        ctx.bezierCurveTo(-18, 2, -20, -14, -9, -17);
+        ctx.bezierCurveTo(-3, -18.5, 0, -12, 0, -9);
+        ctx.bezierCurveTo(0, -12, 3, -18.5, 9, -17);
+        ctx.bezierCurveTo(20, -14, 18, 2, 0, 14);
+        ctx.closePath();
+        ctx.fill();
+
+        // Subtle glossy highlight on upper-left lobe
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.38)';
+        ctx.beginPath();
+        ctx.ellipse(-7, -9.5, 4.2, 2.4, -0.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function renderCardTextures() {
+        const st = CARD_STYLES[state.cardStyleIdx];
+
+        // --- FRONT FACE (Compensated ~1.22x larger text for smaller 3D card) ---
+        drawPaperGrain(cardFrontCtx, CARD_TEX_W, CARD_TEX_H, st);
+        drawOrnateBorder(cardFrontCtx, CARD_TEX_W, CARD_TEX_H, st.border);
+        drawBotanicalMotif(cardFrontCtx, CARD_TEX_W * 0.5, 92, 0.85, st.motif);
+
+        cardFrontCtx.textAlign = 'center';
+        cardFrontCtx.textBaseline = 'middle';
+
+        cardFrontCtx.fillStyle = st.msgInk;
+        cardFrontCtx.font = 'italic 400 66px "Palatino Linotype", Georgia, "Times New Roman", serif';
+        cardFrontCtx.fillText('Kinda felt like making', CARD_TEX_W * 0.5, 254);
+        cardFrontCtx.fillText('you smile today...', CARD_TEX_W * 0.5, 332);
+
+        // Highlighted recipient line: "Tanu ji" + crisp glowing pink bezier heart
+        const nameText = 'Tanu ji';
+        cardFrontCtx.fillStyle = st.nameInk;
+        cardFrontCtx.font = 'italic 600 108px "Palatino Linotype", Georgia, "Times New Roman", serif';
+        const textW = cardFrontCtx.measureText(nameText).width;
+        const heartSize = 66;
+        const gap = 22;
+        const totalW = textW + gap + heartSize;
+        const startX = (CARD_TEX_W - totalW) * 0.5;
+        const nameY = 474;
+
+        cardFrontCtx.textAlign = 'left';
+        cardFrontCtx.fillText(nameText, startX, nameY);
+        drawPinkHeart(cardFrontCtx, startX + textW + gap + heartSize * 0.5, nameY - 4, heartSize);
+
+        // Subtle bottom-right corner signature tucked cleanly inside inner border
+        cardFrontCtx.textAlign = 'right';
+        cardFrontCtx.textBaseline = 'bottom';
+        cardFrontCtx.fillStyle = st.sigInk;
+        cardFrontCtx.font = 'italic 500 35px "Palatino Linotype", Georgia, "Times New Roman", serif';
+        cardFrontCtx.fillText('by ashu', CARD_TEX_W - 56, CARD_TEX_H - 48);
+
+        // --- BACK FACE ---
+        drawPaperGrain(cardBackCtx, CARD_TEX_W, CARD_TEX_H, st);
+        drawOrnateBorder(cardBackCtx, CARD_TEX_W, CARD_TEX_H, st.border);
+        drawBotanicalMotif(cardBackCtx, CARD_TEX_W * 0.5, CARD_TEX_H * 0.5, 1.38, st.motif);
+
+        // --- GIFT TAG ("For Tanu ji") ---
+        const gt = giftTagCtx;
+        const grad = gt.createLinearGradient(0, 0, 512, 256);
+        grad.addColorStop(0, '#f3dba0');
+        grad.addColorStop(0.5, '#d8b263');
+        grad.addColorStop(1, '#b88f42');
+        gt.fillStyle = grad;
+        gt.fillRect(0, 0, 512, 256);
+        gt.strokeStyle = 'rgba(40, 26, 10, 0.45)';
+        gt.lineWidth = 4;
+        gt.strokeRect(16, 16, 480, 224);
+
+        gt.fillStyle = '#1b1208';
+        gt.textAlign = 'center';
+        gt.textBaseline = 'middle';
+        gt.font = 'italic 600 58px "Palatino Linotype", Georgia, serif';
+        gt.fillText('For Tanu ji', 256, 134);
+
+        uploadCardAndTagTextures();
+      }
+
+      // =======================================================================
+      // 3. SOLID 3D MESHES: FLORIST CARD (PUSHED CLEANLY FORWARD) & GIFT BOX
+      //    Vertex layout (10 floats): [x, y, z, nx, ny, nz, u, v, matType, partId]
+      // =======================================================================
+      const MESH_STRIDE = 10;
+      const WAIST_Y = -0.34;
+      const CARD_W = 0.50;
+      const CARD_H = 0.325;
+      const CARD_THICK = 0.011;
+      // Pushed cleanly forward (Z = 0.44) so zero stray particles ever poke through the card face
+      const CARD_POS = [0.10, -0.04, 0.44];
+      const CARD_TILT_X = -9 * Math.PI / 180;
+      const CARD_YAW_Y = -9 * Math.PI / 180;
+      const CARD_ROLL_Z = -3.5 * Math.PI / 180;
+
+      function transformCardLocal(lx, ly, lz) {
+        const cz = Math.cos(CARD_ROLL_Z), sz = Math.sin(CARD_ROLL_Z);
+        const x1 = lx * cz - ly * sz, y1 = lx * sz + ly * cz, z1 = lz;
+        const cx = Math.cos(CARD_TILT_X), sx = Math.sin(CARD_TILT_X);
+        const x2 = x1, y2 = y1 * cx - z1 * sx, z2 = y1 * sx + z1 * cx;
+        const cy = Math.cos(CARD_YAW_Y), sy = Math.sin(CARD_YAW_Y);
+        return [x2 * cy + z2 * sy + CARD_POS[0], y2 + CARD_POS[1], -x2 * sy + z2 * cy + CARD_POS[2]];
+      }
+
+      function transformCardNormal(nx, ny, nz) {
+        const cz = Math.cos(CARD_ROLL_Z), sz = Math.sin(CARD_ROLL_Z);
+        const x1 = nx * cz - ny * sz, y1 = nx * sz + ny * cz, z1 = nz;
+        const cx = Math.cos(CARD_TILT_X), sx = Math.sin(CARD_TILT_X);
+        const x2 = x1, y2 = y1 * cx - z1 * sx, z2 = y1 * sx + z1 * cx;
+        const cy = Math.cos(CARD_YAW_Y), sy = Math.sin(CARD_YAW_Y);
+        const x3 = x2 * cy + z2 * sy, y3 = y2, z3 = -x2 * sy + z2 * cy;
+        const len = Math.hypot(x3, y3, z3) || 1;
+        return [x3 / len, y3 / len, z3 / len];
+      }
+
+      function pushQuad(verts, p0, p1, p2, p3, n0, n1, n2, n3, uv0, uv1, uv2, uv3, mat, part) {
+        verts.push(
+          p0[0], p0[1], p0[2], n0[0], n0[1], n0[2], uv0[0], uv0[1], mat, part,
+          p1[0], p1[1], p1[2], n1[0], n1[1], n1[2], uv1[0], uv1[1], mat, part,
+          p2[0], p2[1], p2[2], n2[0], n2[1], n2[2], uv2[0], uv2[1], mat, part,
+          p0[0], p0[1], p0[2], n0[0], n0[1], n0[2], uv0[0], uv0[1], mat, part,
+          p2[0], p2[1], p2[2], n2[0], n2[1], n2[2], uv2[0], uv2[1], mat, part,
+          p3[0], p3[1], p3[2], n3[0], n3[1], n3[2], uv3[0], uv3[1], mat, part
+        );
+      }
+
+      function addBox(verts, cx, cy, cz, sx, sy, sz, mat, part) {
+        const hx = sx * 0.5, hy = sy * 0.5, hz = sz * 0.5;
+        const faces = [
+          { n: [ 0,  0,  1], c: [[-hx,-hy, hz],[ hx,-hy, hz],[ hx, hy, hz],[-hx, hy, hz]] },
+          { n: [ 0,  0, -1], c: [[ hx,-hy,-hz],[-hx,-hy,-hz],[-hx, hy,-hz],[ hx, hy,-hz]] },
+          { n: [ 1,  0,  0], c: [[ hx,-hy, hz],[ hx,-hy,-hz],[ hx, hy,-hz],[ hx, hy, hz]] },
+          { n: [-1,  0,  0], c: [[-hx,-hy,-hz],[-hx,-hy, hz],[-hx, hy, hz],[-hx, hy,-hz]] },
+          { n: [ 0,  1,  0], c: [[-hx, hy, hz],[ hx, hy, hz],[ hx, hy,-hz],[-hx, hy,-hz]] },
+          { n: [ 0, -1,  0], c: [[-hx,-hy,-hz],[ hx,-hy,-hz],[ hx,-hy, hz],[-hx,-hy, hz]] }
+        ];
+        for (const f of faces) {
+          const pts = f.c.map((p) => [p[0] + cx, p[1] + cy, p[2] + cz]);
+          pushQuad(verts, pts[0], pts[1], pts[2], pts[3], f.n, f.n, f.n, f.n, [0, 1], [1, 1], [1, 0], [0, 0], mat, part);
+        }
+      }
+
+      function addTube(verts, points, radius, radialSegs, mat, part) {
+        for (let i = 0; i < points.length - 1; i++) {
+          const pA = points[i], pB = points[i + 1];
+          const dx = pB[0] - pA[0], dy = pB[1] - pA[1], dz = pB[2] - pA[2];
+          const len = Math.hypot(dx, dy, dz) || 1;
+          const tx = dx / len, ty = dy / len, tz = dz / len;
+          const up = Math.abs(ty) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+          let bx = ty * up[2] - tz * up[1], by = tz * up[0] - tx * up[2], bz = tx * up[1] - ty * up[0];
+          const bLen = Math.hypot(bx, by, bz) || 1;
+          bx /= bLen; by /= bLen; bz /= bLen;
+          const cx = by * tz - bz * ty, cy = bz * tx - bx * tz, cz = bx * ty - by * tx;
+
+          for (let s = 0; s < radialSegs; s++) {
+            const a0 = (s / radialSegs) * Math.PI * 2;
+            const a1 = ((s + 1) / radialSegs) * Math.PI * 2;
+            const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+            const n0 = [bx * c0 + cx * s0, by * c0 + cy * s0, bz * c0 + cz * s0];
+            const n1 = [bx * c1 + cx * s1, by * c1 + cy * s1, bz * c1 + cz * s1];
+            const v0 = [pA[0] + n0[0] * radius, pA[1] + n0[1] * radius, pA[2] + n0[2] * radius];
+            const v1 = [pA[0] + n1[0] * radius, pA[1] + n1[1] * radius, pA[2] + n1[2] * radius];
+            const v2 = [pB[0] + n1[0] * radius, pB[1] + n1[1] * radius, pB[2] + n1[2] * radius];
+            const v3 = [pB[0] + n0[0] * radius, pB[1] + n0[1] * radius, pB[2] + n0[2] * radius];
+            pushQuad(verts, v0, v1, v2, v3, n0, n1, n1, n0, [0, 0], [1, 0], [1, 1], [0, 1], mat, part);
+          }
+        }
+      }
+
+      function buildCardMesh() {
+        const verts = [];
+        const hw = CARD_W * 0.5, hh = CARD_H * 0.5, hz = CARD_THICK * 0.5;
+
+        const fn = transformCardNormal(0, 0, 1);
+        pushQuad(verts,
+          transformCardLocal(-hw, -hh, hz), transformCardLocal(hw, -hh, hz),
+          transformCardLocal(hw, hh, hz), transformCardLocal(-hw, hh, hz),
+          fn, fn, fn, fn, [0, 1], [1, 1], [1, 0], [0, 0], 0, 0
+        );
+        const bn = transformCardNormal(0, 0, -1);
+        pushQuad(verts,
+          transformCardLocal(hw, -hh, -hz), transformCardLocal(-hw, -hh, -hz),
+          transformCardLocal(-hw, hh, -hz), transformCardLocal(hw, hh, -hz),
+          bn, bn, bn, bn, [0, 1], [1, 1], [1, 0], [0, 0], 1, 0
+        );
+
+        const rad = 0.020, segs = 6, ring = [];
+        const cDefs = [
+          { cx:  hw - rad, cy:  hh - rad, a0: 0,             a1: Math.PI * 0.5 },
+          { cx: -hw + rad, cy:  hh - rad, a0: Math.PI * 0.5, a1: Math.PI },
+          { cx: -hw + rad, cy: -hh + rad, a0: Math.PI,       a1: Math.PI * 1.5 },
+          { cx:  hw - rad, cy: -hh + rad, a0: Math.PI * 1.5, a1: Math.PI * 2.0 }
+        ];
+        for (const cd of cDefs) {
+          for (let s = 0; s <= segs; s++) {
+            const a = lerp(cd.a0, cd.a1, s / segs);
+            ring.push({ x: cd.cx + Math.cos(a) * rad, y: cd.cy + Math.sin(a) * rad, nx: Math.cos(a), ny: Math.sin(a) });
+          }
+        }
+        for (let i = 0; i < ring.length; i++) {
+          const a = ring[i], b = ring[(i + 1) % ring.length];
+          const na = transformCardNormal(a.nx, a.ny, 0), nb = transformCardNormal(b.nx, b.ny, 0);
+          pushQuad(verts,
+            transformCardLocal(a.x, a.y, hz), transformCardLocal(b.x, b.y, hz),
+            transformCardLocal(b.x, b.y, -hz), transformCardLocal(a.x, a.y, -hz),
+            na, nb, nb, na, [0.5, 0.5], [0.5, 0.5], [0.5, 0.5], [0.5, 0.5], 2, 0
+          );
+        }
+
+        // Gold Clasp & Curved Wire Pick
+        addTube(verts, [
+          transformCardLocal(0, -hh - 0.015, 0),
+          transformCardLocal(0, -hh + 0.012, hz + 0.006),
+          transformCardLocal(0, -hh + 0.052, hz + 0.005)
+        ], 0.0046, 6, 3, 0);
+        addTube(verts, [
+          transformCardLocal(0, -hh - 0.015, 0),
+          transformCardLocal(0, -hh + 0.012, -hz - 0.006),
+          transformCardLocal(0, -hh + 0.052, -hz - 0.005)
+        ], 0.0046, 6, 3, 0);
+
+        const p0 = transformCardLocal(0, -hh - 0.012, 0);
+        const p1 = [p0[0] * 0.72, lerp(p0[1], WAIST_Y, 0.35), p0[2] * 0.72];
+        const p2 = [p0[0] * 0.25, lerp(p0[1], WAIST_Y, 0.72), p0[2] * 0.30];
+        const p3 = [0.02, WAIST_Y - 0.04, 0.03];
+        const pickPts = [];
+        for (let i = 0; i <= 14; i++) {
+          const t = i / 14, inv = 1 - t;
+          pickPts.push([
+            inv*inv*inv*p0[0] + 3*inv*inv*t*p1[0] + 3*inv*t*t*p2[0] + t*t*t*p3[0],
+            inv*inv*inv*p0[1] + 3*inv*inv*t*p1[1] + 3*inv*t*t*p2[1] + t*t*t*p3[1],
+            inv*inv*inv*p0[2] + 3*inv*inv*t*p1[2] + 3*inv*t*t*p2[2] + t*t*t*p3[2]
+          ]);
+        }
+        addTube(verts, pickPts, 0.0052, 7, 3, 0);
+        return new Float32Array(verts);
+      }
+
+      function buildGiftBoxMesh() {
+        const verts = [];
+        addBox(verts, 0, -0.07, 0, 0.56, 0.44, 0.56, 4, 0);
+        addBox(verts, 0, -0.07, 0, 0.572, 0.446, 0.082, 3, 0);
+        addBox(verts, 0, -0.07, 0, 0.082, 0.446, 0.572, 3, 0);
+
+        addBox(verts, 0, 0.20, 0, 0.60, 0.125, 0.60, 4, 1);
+        addBox(verts, 0, 0.202, 0, 0.612, 0.132, 0.084, 3, 1);
+        addBox(verts, 0, 0.202, 0, 0.084, 0.132, 0.612, 3, 1);
+
+        addBox(verts, 0, 0.285, 0, 0.068, 0.052, 0.068, 3, 1);
+        const loopAngles = [0.42, Math.PI - 0.42, Math.PI + 0.42, -0.42];
+        for (const ang of loopAngles) {
+          const ca = Math.cos(ang), sa = Math.sin(ang);
+          const pts = [];
+          for (let i = 0; i <= 14; i++) {
+            const t = (i / 14) * Math.PI;
+            const r = Math.sin(t) * 0.21;
+            const y = 0.275 + Math.sin(t) * 0.14 + Math.sin(t * 2) * 0.02;
+            const side = Math.sin(t) * 0.045;
+            pts.push([r * ca - side * sa, y, r * sa + side * ca]);
+          }
+          addTube(verts, pts, 0.022, 6, 3, 1);
+        }
+
+        const tagW = 0.21, tagH = 0.105;
+        const tx = 0.18, ty = 0.12, tz = 0.325;
+        const nF = [0.15, 0.05, 0.98];
+        pushQuad(verts,
+          [tx - tagW * 0.5, ty - tagH * 0.5, tz],
+          [tx + tagW * 0.5, ty - tagH * 0.5, tz - 0.02],
+          [tx + tagW * 0.5, ty + tagH * 0.5, tz - 0.02],
+          [tx - tagW * 0.5, ty + tagH * 0.5, tz],
+          nF, nF, nF, nF, [0, 1], [1, 1], [1, 0], [0, 0], 5, 1
+        );
+        addTube(verts, [[0.03, 0.27, 0.04], [0.14, 0.23, 0.25], [tx, ty + tagH * 0.5, tz - 0.01]], 0.004, 5, 3, 1);
+        return new Float32Array(verts);
+      }
+
+      const cardMeshData = buildCardMesh();
+      const cardVertexCount = cardMeshData.length / MESH_STRIDE;
+      const giftMeshData = buildGiftBoxMesh();
+      const giftVertexCount = giftMeshData.length / MESH_STRIDE;
+
+      // =======================================================================
+      // 4. HIGH-CONTRAST SCULPTURAL 3D BOUQUET ENGINE (80k..260k, DEFAULT 200k)
+      //    Attribute layout (10 floats): [x, y, z, r, g, b, size, swayAmp, stage, seed]
+      // =======================================================================
+      const P_STRIDE = 10;
+      const MAX_PARTICLES = 330000;
+      const posBufferMaster = new Float32Array(MAX_PARTICLES * P_STRIDE);
+      const metaBufferMaster = new Uint8Array(MAX_PARTICLES * 3);
+      let particleData = posBufferMaster.subarray(0, 0);
+      let particleMeta = metaBufferMaster.subarray(0, 0);
+      let particleCount = 0;
+
+      const ROLE_PETAL       = 0;
+      const ROLE_ROSE_PETAL  = 1;
+      const ROLE_SUN_PETAL   = 2;
+      const ROLE_SUN_DISK    = 3;
+      const ROLE_SUN_CORONA  = 4;
+      const ROLE_LILY_PETAL  = 5;
+      const ROLE_LILY_THROAT = 6;
+      const ROLE_LILY_ANTHER = 7;
+      const ROLE_STAMEN      = 8;
+      const ROLE_STEM        = 9;
+      const ROLE_LEAF_BODY   = 10;
+      const ROLE_LEAF_RIM    = 11;
+      const ROLE_RIBBON      = 12;
+      const ROLE_BABY        = 13;
+      const ROLE_DUST_A      = 14;
+      const ROLE_DUST_B      = 15;
+      const ROLE_BURST       = 16;
+
+      function computeColorForMeta(pal, role, variant, grad01) {
+        const isNaturalMixed = (FLOWERS[state.flowerIdx].id === 'mixed' && !state.manualPaletteOverride);
+
+        if (role === ROLE_PETAL) {
+          const src = isNaturalMixed ? PALETTES[0] : pal;
+          const tp = src.petals[variant % src.petals.length];
+          if (grad01 < 0.50) {
+            const t = grad01 / 0.50;
+            return [lerp(tp.base[0], tp.mid[0], t), lerp(tp.base[1], tp.mid[1], t), lerp(tp.base[2], tp.mid[2], t)];
+          }
+          const t = (grad01 - 0.50) / 0.50;
+          return [lerp(tp.mid[0], tp.tip[0], t), lerp(tp.mid[1], tp.tip[1], t), lerp(tp.mid[2], tp.tip[2], t)];
+        }
+        if (role === ROLE_ROSE_PETAL) {
+          const src = isNaturalMixed ? PALETTES[1] : pal;
+          const rp = src.rose;
+          if (grad01 < 0.56) {
+            const t = grad01 / 0.56;
+            return [lerp(rp.base[0], rp.mid[0], t), lerp(rp.base[1], rp.mid[1], t), lerp(rp.base[2], rp.mid[2], t)];
+          }
+          const t = (grad01 - 0.56) / 0.44;
+          return [lerp(rp.mid[0], rp.tip[0], t), lerp(rp.mid[1], rp.tip[1], t), lerp(rp.mid[2], rp.tip[2], t)];
+        }
+        if (role === ROLE_SUN_PETAL) {
+          const src = isNaturalMixed ? PALETTES[2] : pal;
+          const sp = src.sun;
+          if (grad01 < 0.46) {
+            const t = grad01 / 0.46;
+            return [lerp(sp.base[0], sp.mid[0], t), lerp(sp.base[1], sp.mid[1], t), lerp(sp.base[2], sp.mid[2], t)];
+          }
+          const t = (grad01 - 0.46) / 0.54;
+          return [lerp(sp.mid[0], sp.tip[0], t), lerp(sp.mid[1], sp.tip[1], t), lerp(sp.mid[2], sp.tip[2], t)];
+        }
+        if (role === ROLE_SUN_DISK) {
+          return [lerp(0.16, 0.40, grad01), lerp(0.06, 0.18, grad01), lerp(0.01, 0.04, grad01)];
+        }
+        if (role === ROLE_SUN_CORONA) {
+          return [lerp(0.96, 1.00, grad01), lerp(0.52, 0.88, grad01), lerp(0.05, 0.22, grad01)];
+        }
+        if (role === ROLE_LILY_PETAL) {
+          const src = isNaturalMixed ? PALETTES[3] : pal;
+          const lp = src.lily;
+          if (grad01 < 0.52) {
+            const t = grad01 / 0.52;
+            return [lerp(lp.base[0], lp.mid[0], t), lerp(lp.base[1], lp.mid[1], t), lerp(lp.base[2], lp.mid[2], t)];
+          }
+          const t = (grad01 - 0.52) / 0.48;
+          return [lerp(lp.mid[0], lp.tip[0], t), lerp(lp.mid[1], lp.tip[1], t), lerp(lp.mid[2], lp.tip[2], t)];
+        }
+        if (role === ROLE_LILY_THROAT) {
+          return [lerp(0.46, 0.88, grad01), lerp(0.80, 0.98, grad01), lerp(0.28, 0.48, grad01)];
+        }
+        if (role === ROLE_LILY_ANTHER) {
+          return [1.00, lerp(0.52, 0.78, grad01), lerp(0.08, 0.20, grad01)];
+        }
+        if (role === ROLE_STAMEN) {
+          const s = pal.stamen;
+          const b = 0.76 + 0.24 * grad01;
+          return [s[0] * b, s[1] * b, s[2] * b];
+        }
+        if (role === ROLE_STEM) {
+          return [lerp(pal.stem.lo[0], pal.stem.hi[0], grad01), lerp(pal.stem.lo[1], pal.stem.hi[1], grad01), lerp(pal.stem.lo[2], pal.stem.hi[2], grad01)];
+        }
+        if (role === ROLE_LEAF_BODY) {
+          return [lerp(pal.leaf.lo[0], pal.leaf.hi[0], grad01), lerp(pal.leaf.lo[1], pal.leaf.hi[1], grad01), lerp(pal.leaf.lo[2], pal.leaf.hi[2], grad01)];
+        }
+        if (role === ROLE_LEAF_RIM) {
+          return [lerp(pal.leaf.hi[0], pal.leaf.rim[0], grad01), lerp(pal.leaf.hi[1], pal.leaf.rim[1], grad01), lerp(pal.leaf.hi[2], pal.leaf.rim[2], grad01)];
+        }
+        if (role === ROLE_RIBBON) {
+          return [lerp(pal.ribbon.lo[0], pal.ribbon.hi[0], grad01), lerp(pal.ribbon.lo[1], pal.ribbon.hi[1], grad01), lerp(pal.ribbon.lo[2], pal.ribbon.hi[2], grad01)];
+        }
+        if (role === ROLE_BABY) return pal.baby;
+        if (role === ROLE_BURST) return [1.00, 0.90, 0.50];
+        if (role === ROLE_DUST_A) return pal.dust[0];
+        return pal.dust[1];
+      }
+
+      function applyPaletteToParticles() {
+        const pal = PALETTES[state.paletteIdx];
+        // Gentle density compensation so high density stays vibrant & luminous, never dark
+        const densityGain = clamp(Math.pow(135000 / Math.max(80000, state.density), 0.32), 0.76, 1.16);
+        for (let i = 0; i < particleCount; i++) {
+          const m = i * 3;
+          const role = particleMeta[m];
+          const rgb = computeColorForMeta(pal, role, particleMeta[m + 1], particleMeta[m + 2] / 255);
+          const o = i * P_STRIDE;
+
+          let gain = 0.60 * densityGain;
+          if (role === ROLE_DUST_A || role === ROLE_DUST_B || role === ROLE_BURST || role === ROLE_BABY) {
+            gain = 0.96;
+          } else if (role === ROLE_SUN_DISK) {
+            gain = 0.42 * densityGain;
+          } else if (role === ROLE_SUN_CORONA || role === ROLE_LILY_ANTHER || role === ROLE_STAMEN) {
+            gain = 0.78 * densityGain;
+          } else if (role === ROLE_ROSE_PETAL) {
+            gain = 0.66 * densityGain;
+          }
+
+          particleData[o + 3] = rgb[0] * gain;
+          particleData[o + 4] = rgb[1] * gain;
+          particleData[o + 5] = rgb[2] * gain;
+        }
+        uploadParticleBuffer();
+      }
+
+      function orient3D(lx, ly, lz, tiltRad, azimRad) {
+        const ct = Math.cos(tiltRad), st = Math.sin(tiltRad);
+        const x1 = lx * ct + ly * st;
+        const y1 = -lx * st + ly * ct;
+        const ca = Math.cos(azimRad), sa = Math.sin(azimRad);
+        return [x1 * ca - lz * sa, y1, x1 * sa + lz * ca];
+      }
+
+      function buildCurrentBouquet() {
+        const flowerId = FLOWERS[state.flowerIdx].id;
+        const rng = createRng(20261204 + state.flowerIdx * 997);
+        const scaleB = state.density / 200000;
+        let pCount = 0;
+
+        // Generous crisp point sizing so particles stay vibrant and never too fine
+        const sizeMul = clamp(Math.pow(240000 / state.density, 0.10), 0.94, 1.12);
+
+        function addP(x, y, z, size, swayAmp, stage, seed, role, variant, grad01) {
+          if (pCount >= MAX_PARTICLES) return;
+          const o = pCount * P_STRIDE;
+          posBufferMaster[o + 0] = x;
+          posBufferMaster[o + 1] = y;
+          posBufferMaster[o + 2] = z;
+          posBufferMaster[o + 3] = 1;
+          posBufferMaster[o + 4] = 1;
+          posBufferMaster[o + 5] = 1;
+          posBufferMaster[o + 6] = size * sizeMul;
+          posBufferMaster[o + 7] = swayAmp;
+          posBufferMaster[o + 8] = stage;
+          posBufferMaster[o + 9] = seed;
+
+          const m = pCount * 3;
+          metaBufferMaster[m + 0] = role;
+          metaBufferMaster[m + 1] = variant;
+          metaBufferMaster[m + 2] = Math.round(clamp(grad01, 0, 1) * 255);
+          pCount++;
+        }
+
+        // --- SHARED CURVED BEZIER STEM (optional thorns for roses) ---
+        function addStem(hx, hy, hz, ptsCount, thorny = false) {
+          const waistX = hx * 0.14, waistZ = hz * 0.14;
+          const botX = -hx * 0.34, botY = -0.84, botZ = -hz * 0.34;
+          for (let i = 0; i < ptsCount; i++) {
+            const u = rng();
+            let bx, by, bz;
+            if (u >= 0.44) {
+              const t = (u - 0.44) / 0.56, inv = 1 - t;
+              const c1x = waistX * 1.3, c1y = lerp(WAIST_Y, hy, 0.38), c1z = waistZ * 1.3;
+              const c2x = lerp(waistX, hx, 0.78), c2y = lerp(WAIST_Y, hy, 0.74), c2z = lerp(waistZ, hz, 0.78);
+              bx = inv*inv*inv*waistX + 3*inv*inv*t*c1x + 3*inv*t*t*c2x + t*t*t*hx;
+              by = inv*inv*inv*WAIST_Y + 3*inv*inv*t*c1y + 3*inv*t*t*c2y + t*t*t*hy;
+              bz = inv*inv*inv*waistZ + 3*inv*inv*t*c1z + 3*inv*t*t*c2z + t*t*t*hz;
+            } else {
+              const t = u / 0.44, inv = 1 - t;
+              bx = inv * botX + t * waistX;
+              by = inv * botY + t * WAIST_Y;
+              bz = inv * botZ + t * waistZ;
+            }
+            const ang = rng() * Math.PI * 2;
+            const rad = Math.sqrt(rng()) * 0.015;
+            addP(bx + Math.cos(ang) * rad, by, bz + Math.sin(ang) * rad, 1.45 + rng() * 0.65, Math.max(0, by - WAIST_Y) * 1.12, 0.02 + u * 0.22, rng(), ROLE_STEM, 0, u);
+          }
+          if (thorny) {
+            for (let th = 0; th < 6; th++) {
+              const t = 0.22 + (th / 6) * 0.62;
+              const bx = lerp(waistX, hx, t), by = lerp(WAIST_Y, hy, t), bz = lerp(waistZ, hz, t);
+              const ang = th * 2.15;
+              for (let k = 0; k < 22; k++) {
+                const f = k / 22;
+                addP(bx + Math.cos(ang) * (0.014 + f * 0.024), by - f * 0.008, bz + Math.sin(ang) * (0.014 + f * 0.024), 1.35, Math.max(0, by - WAIST_Y) * 1.12, 0.16, rng(), ROLE_STEM, 0, 0.80);
+              }
+            }
+          }
+        }
+
+        // --- 1. ANATOMICAL TULIP (6 spoon-shaped cupped petals + veins + golden stamens) ---
+        function addTulipHead(T, ptsCount, ti) {
+          const tiltRad = T.tiltDeg * Math.PI / 180;
+          const azimRad = T.azimDeg * Math.PI / 180;
+          const sc = T.scale;
+          const swayBase = clamp((T.hy - WAIST_Y) * 1.12, 0.25, 1.25);
+          const perPetal = Math.floor((ptsCount * 0.87) / 6);
+
+          for (let p = 0; p < 6; p++) {
+            const isInner = p < 3;
+            const pAng = ((p % 3) * (Math.PI * 2 / 3)) + (isInner ? 0 : Math.PI / 3) + ti * 0.42;
+            const cpa = Math.cos(pAng), spa = Math.sin(pAng);
+            const cupH = (isInner ? 0.34 : 0.315) * sc;
+            const cupR = (isInner ? 0.120 : 0.138) * sc;
+            const halfSpan = isInner ? 0.68 : 0.74;
+
+            for (let i = 0; i < perPetal; i++) {
+              const rMode = rng();
+              let u, v, isVeinOrRim = false;
+              if (rMode < 0.30) {
+                isVeinOrRim = true;
+                if (rng() < 0.58) {
+                  if (rng() < 0.52) { u = 0.82 + rng() * 0.18; v = rng() * 2 - 1; }
+                  else { u = 0.12 + rng() * 0.88; v = (rng() < 0.5 ? -1 : 1) * (0.87 + rng() * 0.13); }
+                } else {
+                  u = rng();
+                  v = clamp((Math.floor(rng() * 5) - 2) * 0.38 + (rng() - 0.5) * 0.05, -1, 1);
+                }
+              } else {
+                u = Math.pow(rng(), 0.88);
+                v = rng() * 2 - 1;
+              }
+
+              const belly = Math.sin(Math.pow(u, 0.72) * Math.PI * 0.90);
+              const lipFlare = Math.pow(Math.max(0, u - 0.78) / 0.22, 2.0) * 0.22;
+              const radProfile = (0.20 + 0.88 * belly + lipFlare) * cupR;
+              const widthEnv = Math.sin(Math.pow(u, 0.78) * Math.PI);
+              const theta = v * halfSpan * (0.55 + 0.45 * widthEnv);
+              const r = radProfile + (1.0 - v * v) * 0.022 * sc * widthEnv;
+
+              const lx = r * Math.cos(theta), lz = r * Math.sin(theta), ly = u * cupH - Math.abs(v) * v * 0.012 * sc;
+              const wp = orient3D(lx * cpa - lz * spa, ly, lx * spa + lz * cpa, tiltRad, azimRad);
+              let wx = T.hx + wp[0], wy = T.hy + wp[1], wz = T.hz + wp[2];
+
+              const rimDist = Math.max(Math.abs(v), u);
+              const isFuzzy = isVeinOrRim && rimDist > 0.86;
+              if (isFuzzy) {
+                const j = (rimDist - 0.84) * 0.042 * sc;
+                wx += (rng() - 0.5) * j; wy += (rng() - 0.5) * j; wz += (rng() - 0.5) * j;
+              }
+              const grad = clamp(u * 0.84 + (isVeinOrRim ? 0.18 : 0) + (isInner ? -0.04 : 0.04), 0, 1);
+              addP(wx, wy, wz, isFuzzy ? (1.72 + rng() * 1.10) : (1.42 + rng() * 0.80), swayBase * (0.85 + 0.28 * u), 0.30 + ti * 0.02 + u * 0.16, rng(), ROLE_PETAL, T.variant, grad);
+            }
+          }
+
+          const stamenPts = Math.round(ptsCount * 0.13);
+          for (let i = 0; i < stamenPts; i++) {
+            const fAng = ((i % 6) / 6) * Math.PI * 2 + ti * 0.5;
+            const u = Math.pow(rng(), 0.7);
+            const spread = (0.012 + u * 0.036) * sc;
+            const jit = (u > 0.72 ? 0.012 : 0.005) * sc;
+            const wp = orient3D(Math.cos(fAng) * spread + (rng() - 0.5) * jit, (0.04 + u * 0.165) * sc, Math.sin(fAng) * spread + (rng() - 0.5) * jit, tiltRad, azimRad);
+            addP(T.hx + wp[0], T.hy + wp[1], T.hz + wp[2], u > 0.72 ? (1.88 + rng() * 0.95) : (1.40 + rng() * 0.65), swayBase * 0.9, 0.54 + u * 0.12, rng(), ROLE_STAMEN, 0, u > 0.72 ? 1.0 : u);
+          }
+        }
+
+        // --- 2. CLASSIC FLORIST BOUQUET ROSE (🌹 EMOJI SILHOUETTE: TALL UPRIGHT GOBLET/CONE + TOP REFLEXED LIPS) ---
+        function addBouquetRoseHead(R, ptsCount, ri) {
+          const tiltRad = R.tiltDeg * Math.PI / 180;
+          const azimRad = R.azimDeg * Math.PI / 180;
+          const sc = R.scale;
+          const swayBase = clamp((R.hy - WAIST_Y) * 1.12, 0.25, 1.25);
+
+          const petalBudget = Math.round(ptsCount * 0.89);
+          const sepalBudget = ptsCount - petalBudget;
+
+          // Tall upright florist rose goblet: petals rise vertically and curl outward ONLY at the top reflexed lip
+          const whorls = [
+            // Whorl 0: Tightly furled tall central spiral bud core
+            { count: 3, share: 0.20, baseR: 0.018, midR: 0.038, h: 0.245, span: 1.45, lipCurl: 0.014, yOff: 0.025, ph: 0.0 },
+            // Whorl 1: Inner upright goblet wall
+            { count: 4, share: 0.25, baseR: 0.030, midR: 0.068, h: 0.265, span: 1.22, lipCurl: 0.034, yOff: 0.014, ph: 0.52 },
+            // Whorl 2: Middle cupped goblet wall with classic curled top lip
+            { count: 5, share: 0.29, baseR: 0.044, midR: 0.100, h: 0.275, span: 1.06, lipCurl: 0.056, yOff: 0.004, ph: 0.22 },
+            // Whorl 3: Outer guard petals rising tall then reflexing gracefully at the top
+            { count: 5, share: 0.26, baseR: 0.056, midR: 0.128, h: 0.268, span: 0.96, lipCurl: 0.078, yOff: -0.008, ph: 0.84 }
+          ];
+
+          for (let wi = 0; wi < whorls.length; wi++) {
+            const W = whorls[wi];
+            const perPetal = Math.floor((petalBudget * W.share) / W.count);
+            for (let p = 0; p < W.count; p++) {
+              const pAng = (p / W.count) * Math.PI * 2 + W.ph + ri * 0.9;
+              const cpa = Math.cos(pAng), spa = Math.sin(pAng);
+              const h = W.h * sc;
+
+              for (let i = 0; i < perPetal; i++) {
+                const rMode = rng();
+                let u, v, isRim = false;
+                // 34% concentrated along the bright curled upper lip & side edges for unmistakable 🌹 spiral clarity
+                if (rMode < 0.34) {
+                  isRim = true;
+                  if (rng() < 0.72) {
+                    u = 0.82 + rng() * 0.18;
+                    v = rng() * 2 - 1;
+                  } else {
+                    u = 0.16 + rng() * 0.84;
+                    v = (rng() < 0.5 ? -1 : 1) * (0.86 + rng() * 0.14);
+                  }
+                } else {
+                  u = Math.pow(rng(), 0.84);
+                  v = rng() * 2 - 1;
+                }
+
+                // Goblet radial profile: narrow chalice base -> upright belly -> outward reflexed curl ONLY at u > 0.66
+                const belly = Math.sin(Math.pow(u, 0.74) * Math.PI * 0.86);
+                const lipT = Math.max(0, (u - 0.66) / 0.34);
+                const lipOut = lipT * lipT * W.lipCurl * sc * (1.0 - 0.25 * v * v);
+                const lipDrop = -lipT * lipT * W.lipCurl * sc * 0.34;
+                const r = (W.baseR + (W.midR - W.baseR) * belly) * sc + lipOut;
+
+                // Slight spiral twist around the goblet axis
+                const widthEnv = Math.sin(Math.pow(u, 0.64) * Math.PI * 0.94);
+                const spiralTwist = (wi === 0 ? 0.55 : 0.22) * u;
+                const theta = v * (W.span * 0.5) * (0.48 + 0.52 * widthEnv) + spiralTwist;
+
+                const lx = r * Math.cos(theta);
+                const lz = r * Math.sin(theta);
+                const ly = u * h + lipDrop + W.yOff * sc - (v * v) * 0.012 * sc;
+
+                const wp = orient3D(lx * cpa - lz * spa, ly, lx * spa + lz * cpa, tiltRad, azimRad);
+                let wx = R.hx + wp[0], wy = R.hy + wp[1], wz = R.hz + wp[2];
+
+                if (isRim) {
+                  const j = 0.006 * sc;
+                  wx += (rng() - 0.5) * j; wy += (rng() - 0.5) * j; wz += (rng() - 0.5) * j;
+                }
+
+                // High-contrast velvet red interior -> glowing bright crimson/scarlet rolled top lip
+                const grad = isRim
+                  ? clamp(0.68 + 0.32 * u, 0, 1)
+                  : clamp(0.08 + 0.16 * (wi / 3) + 0.46 * Math.pow(u, 1.25), 0, 0.76);
+
+                addP(wx, wy, wz, isRim ? (1.72 + rng() * 0.95) : (1.38 + rng() * 0.74), swayBase, 0.28 + ri * 0.022 + wi * 0.05, rng(), ROLE_ROSE_PETAL, 0, grad);
+              }
+            }
+          }
+
+          // 5 Pointed Bright-Green Calyx Sepals hugging the underside of each rose bud
+          const perSepal = Math.floor(sepalBudget / 5);
+          for (let s = 0; s < 5; s++) {
+            const ang = (s / 5) * Math.PI * 2 + ri * 0.7;
+            const ca = Math.cos(ang), sa = Math.sin(ang);
+            for (let i = 0; i < perSepal; i++) {
+              const u = Math.pow(rng(), 0.8);
+              const v = rng() * 2 - 1;
+              const w = (1.0 - u) * 0.026 * sc;
+              const rad = (0.026 + u * 0.135) * sc;
+              const y = (-0.010 + Math.sin(u * Math.PI * 0.75) * 0.055 - u * u * 0.04) * sc;
+              const lx = rad * ca - (v * w) * sa;
+              const lz = rad * sa + (v * w) * ca;
+              const wp = orient3D(lx, y, lz, tiltRad, azimRad);
+              addP(R.hx + wp[0], R.hy + wp[1], R.hz + wp[2], 1.42 + rng() * 0.62, swayBase * 0.9, 0.24, rng(), u > 0.72 ? ROLE_LEAF_RIM : ROLE_LEAF_BODY, 0, 0.42 + u * 0.54);
+            }
+          }
+        }
+
+        // --- 3. FORWARD-FACING SUNFLOWER (Dark Fibonacci disk + amber corona + 26 crisp golden rays + calyx) ---
+        function addSunflowerHead(S, ptsCount, si) {
+          const tiltRad = S.tiltDeg * Math.PI / 180;
+          const azimRad = S.azimDeg * Math.PI / 180;
+          const sc = S.scale;
+          const swayBase = clamp((S.hy - WAIST_Y) * 1.12, 0.25, 1.25);
+
+          const petalPts = Math.round(ptsCount * 0.58);
+          const rings = [
+            { count: 13, rIn: 0.122 * sc, len: 0.215 * sc, wid: 0.032 * sc, yOff:  0.004 * sc, ph: 0.0 },
+            { count: 13, rIn: 0.118 * sc, len: 0.205 * sc, wid: 0.030 * sc, yOff: -0.016 * sc, ph: Math.PI / 13 }
+          ];
+          for (const rg of rings) {
+            const perP = Math.floor((petalPts * 0.5) / rg.count);
+            for (let p = 0; p < rg.count; p++) {
+              const ang = (p / rg.count) * Math.PI * 2 + rg.ph + si * 0.18;
+              const ca = Math.cos(ang), sa = Math.sin(ang);
+              for (let i = 0; i < perP; i++) {
+                const rMode = rng();
+                let u, v, isCreaseOrRim = false;
+                if (rMode < 0.32) {
+                  isCreaseOrRim = true;
+                  if (rng() < 0.50) {
+                    u = rng();
+                    v = (rng() - 0.5) * 0.12;
+                  } else {
+                    u = 0.10 + rng() * 0.90;
+                    v = (rng() < 0.5 ? -1 : 1) * (0.86 + rng() * 0.14);
+                  }
+                } else {
+                  u = Math.pow(rng(), 0.85);
+                  v = rng() * 2 - 1;
+                }
+
+                const wEnv = Math.sin(Math.pow(u, 0.70) * Math.PI) * Math.pow(1.0 - u, 0.28);
+                const rad = rg.rIn + u * rg.len;
+                const side = v * rg.wid * wEnv;
+                const droop = -u * u * 0.028 * sc + rg.yOff + (1.0 - Math.abs(v)) * 0.008 * sc;
+
+                const lx = rad * ca - side * sa;
+                const lz = rad * sa + side * ca;
+                const wp = orient3D(lx, droop, lz, tiltRad, azimRad);
+                addP(S.hx + wp[0], S.hy + wp[1], S.hz + wp[2], isCreaseOrRim ? (1.70 + rng() * 0.90) : (1.42 + rng() * 0.72), swayBase, 0.28 + si * 0.025 + u * 0.16, rng(), ROLE_SUN_PETAL, 0, clamp(u * 0.88 + (isCreaseOrRim ? 0.14 : 0), 0, 1));
+              }
+            }
+          }
+
+          // Prominent Dark Chocolate-Espresso Fibonacci Spiral Seed Disk
+          const diskPts = Math.round(ptsCount * 0.26);
+          const goldenAngle = 2.39996323;
+          const diskR = 0.116 * sc;
+          const seedCount = 240;
+          const ptsPerSeed = Math.max(5, Math.floor(diskPts / seedCount));
+
+          for (let s = 0; s < seedCount; s++) {
+            const frac = (s + 0.5) / seedCount;
+            const r = Math.sqrt(frac) * diskR;
+            const th = s * goldenAngle;
+            const sx = Math.cos(th) * r;
+            const sz = Math.sin(th) * r;
+            const sy = Math.cos(Math.sqrt(frac) * 1.18) * 0.040 * sc;
+
+            for (let k = 0; k < ptsPerSeed; k++) {
+              const j = 0.0045 * sc;
+              const wp = orient3D(sx + (rng() - 0.5) * j, sy + (rng() - 0.5) * j, sz + (rng() - 0.5) * j, tiltRad, azimRad);
+              addP(S.hx + wp[0], S.hy + wp[1], S.hz + wp[2], 1.32 + rng() * 0.58, swayBase, 0.44 + frac * 0.10, rng(), ROLE_SUN_DISK, 0, 0.15 + frac * 0.65);
+            }
+          }
+
+          // Bright Glowing Golden-Amber Pollen Corona Ring
+          const coronaPts = Math.round(ptsCount * 0.10);
+          for (let i = 0; i < coronaPts; i++) {
+            const th = rng() * Math.PI * 2;
+            const band = rng();
+            const r = (0.106 + band * 0.024) * sc;
+            const sy = (0.018 + Math.sin(band * Math.PI) * 0.016) * sc;
+            const wp = orient3D(Math.cos(th) * r, sy, Math.sin(th) * r, tiltRad, azimRad);
+            addP(S.hx + wp[0], S.hy + wp[1], S.hz + wp[2], 1.65 + rng() * 0.90, swayBase, 0.50, rng(), ROLE_SUN_CORONA, 0, band);
+          }
+
+          // Green Calyx Bracts
+          const calyxPts = Math.round(ptsCount * 0.06);
+          for (let i = 0; i < calyxPts; i++) {
+            const bIdx = i % 10;
+            const ang = (bIdx / 10) * Math.PI * 2 + si * 0.3;
+            const u = rng(), v = rng() * 2 - 1;
+            const r = (0.04 + u * 0.115) * sc;
+            const w = (1.0 - u) * 0.025 * sc;
+            const y = (-0.022 - u * 0.032) * sc;
+            const wp = orient3D(r * Math.cos(ang) - v * w * Math.sin(ang), y, r * Math.sin(ang) + v * w * Math.cos(ang), tiltRad, azimRad);
+            addP(S.hx + wp[0], S.hy + wp[1], S.hz + wp[2], 1.38, swayBase * 0.9, 0.24, rng(), ROLE_LEAF_BODY, 0, 0.45 + u * 0.4);
+          }
+        }
+
+        // --- 4. STARGAZER LILY (6 recurved star petals + midrib + speckles + throat + 6 arched orange-gold anthers) ---
+        function addLilyHead(L, ptsCount, li) {
+          const tiltRad = L.tiltDeg * Math.PI / 180;
+          const azimRad = L.azimDeg * Math.PI / 180;
+          const sc = L.scale;
+          const swayBase = clamp((L.hy - WAIST_Y) * 1.12, 0.25, 1.25);
+
+          const petalBudget = Math.round(ptsCount * 0.84);
+          const perPetal = Math.floor(petalBudget / 6);
+
+          for (let p = 0; p < 6; p++) {
+            const isInner = p < 3;
+            const ang = ((p % 3) * (Math.PI * 2 / 3)) + (isInner ? 0 : Math.PI / 3) + li * 0.35;
+            const ca = Math.cos(ang), sa = Math.sin(ang);
+            const pLen = (isInner ? 0.31 : 0.295) * sc;
+            const pWid = (isInner ? 0.072 : 0.062) * sc;
+
+            for (let i = 0; i < perPetal; i++) {
+              const rMode = rng();
+              let u, v, isMidrib = false, isRim = false;
+              if (rMode < 0.20) {
+                isMidrib = true;
+                u = rng();
+                v = (rng() - 0.5) * 0.11;
+              } else if (rMode < 0.42) {
+                isRim = true;
+                u = 0.08 + rng() * 0.92;
+                v = (rng() < 0.5 ? -1 : 1) * (0.86 + rng() * 0.14);
+              } else {
+                u = Math.pow(rng(), 0.86);
+                v = rng() * 2 - 1;
+              }
+
+              const wEnv = Math.sin(Math.pow(u, 0.72) * Math.PI) * Math.pow(1.0 - u, 0.18);
+              const side = v * pWid * wEnv;
+              const rad = (0.020 + Math.pow(u, 0.90) * pLen * 0.92);
+              const trumpetY = (Math.sin(u * Math.PI * 0.78) * 0.17 - Math.pow(Math.max(0, u - 0.55) / 0.45, 2.0) * 0.11) * sc;
+              const curlV = (1.0 - v * v) * 0.014 * sc * Math.sin(u * Math.PI);
+
+              const lx = rad * ca - side * sa;
+              const lz = rad * sa + side * ca;
+              const wp = orient3D(lx, trumpetY + curlV, lz, tiltRad, azimRad);
+
+              let role = ROLE_LILY_PETAL;
+              let grad = clamp(u * 0.82 + (isRim ? 0.22 : 0) + (isMidrib ? 0.14 : 0), 0, 1);
+              if (u < 0.20) {
+                role = ROLE_LILY_THROAT;
+                grad = 0.38 + (u / 0.20) * 0.62;
+              } else if (!isRim && !isMidrib && u > 0.22 && u < 0.62 && rng() < 0.08) {
+                grad = 0.05;
+              }
+
+              addP(L.hx + wp[0], L.hy + wp[1], L.hz + wp[2], (isRim || isMidrib) ? (1.70 + rng() * 0.92) : (1.40 + rng() * 0.74), swayBase, 0.28 + li * 0.03 + u * 0.18, rng(), role, 0, grad);
+            }
+          }
+
+          const stamPts = ptsCount - petalBudget;
+          const perStam = Math.floor(stamPts / 6);
+          for (let s = 0; s < 6; s++) {
+            const ang = (s / 6) * Math.PI * 2 + li * 0.35 + 0.26;
+            const ca = Math.cos(ang), sa = Math.sin(ang);
+            for (let i = 0; i < perStam; i++) {
+              const isAnther = i > perStam * 0.68;
+              if (!isAnther) {
+                const u = rng();
+                const r = (0.010 + Math.pow(u, 1.3) * 0.095) * sc;
+                const y = (0.02 + u * 0.22 - u * u * 0.03) * sc;
+                const wp = orient3D(r * ca, y, r * sa, tiltRad, azimRad);
+                addP(L.hx + wp[0], L.hy + wp[1], L.hz + wp[2], 1.35 + rng() * 0.52, swayBase, 0.52 + u * 0.10, rng(), ROLE_LILY_THROAT, 0, 0.6 + u * 0.4);
+              } else {
+                const t = (rng() - 0.5) * 0.034 * sc;
+                const r = 0.105 * sc;
+                const y = 0.21 * sc;
+                const lx = r * ca - t * sa + (rng() - 0.5) * 0.008 * sc;
+                const lz = r * sa + t * ca + (rng() - 0.5) * 0.008 * sc;
+                const ly = y + (rng() - 0.5) * 0.010 * sc;
+                const wp = orient3D(lx, ly, lz, tiltRad, azimRad);
+                addP(L.hx + wp[0], L.hy + wp[1], L.hz + wp[2], 1.82 + rng() * 0.90, swayBase, 0.58, rng(), ROLE_LILY_ANTHER, 0, rng());
+              }
+            }
+          }
+        }
+
+        // --- DELICATE STARRY WHITE BABY'S BREATH ACCENTS ---
+        function addBabysBreath(totalPts) {
+          const clusters = [
+            [-0.36, 0.48, 0.10], [0.34, 0.44, 0.02], [-0.14, 0.64, -0.16],
+            [0.16, 0.58, -0.22], [-0.46, 0.28, -0.08], [0.44, 0.28, -0.14]
+          ];
+          const perC = Math.floor(totalPts / clusters.length);
+          for (let c = 0; c < clusters.length; c++) {
+            const [cx, cy, cz] = clusters[c];
+            for (let i = 0; i < perC; i++) {
+              const sub = i % 7;
+              const a1 = sub * 1.9 + c;
+              const sx = cx + Math.cos(a1) * 0.082 + (rng() - 0.5) * 0.024;
+              const sy = cy + Math.sin(a1 * 1.3) * 0.068 + (rng() - 0.5) * 0.024;
+              const sz = cz + Math.sin(a1) * 0.082 + (rng() - 0.5) * 0.024;
+              addP(sx, sy, sz, 1.55 + rng() * 1.25, clamp((sy - WAIST_Y) * 1.15, 0.2, 1.3), 0.50 + rng() * 0.16, rng(), ROLE_BABY, 0, 1.0);
+            }
+          }
+        }
+
+        // --- SHARED BOTANICAL FOLIAGE (angled cleanly clear of front card) ---
+        function addArchingLeaves(count, ptsEach, style = 'sword', yBias = 0.0) {
+          for (let li = 0; li < count; li++) {
+            let azim = (li / count) * Math.PI * 2 + 0.18;
+            // Keep leaves well clear of the front-right card zone
+            const frontDist = Math.abs(Math.atan2(Math.sin(azim - 1.30), Math.cos(azim - 1.30)));
+            if (frontDist < 0.52) azim += (azim < 1.30 ? -0.44 : 0.44);
+            const ca = Math.cos(azim), sa = Math.sin(azim);
+
+            const isHeart = style === 'heart';
+            const isSerrated = style === 'serrated';
+            const isLance = style === 'lance';
+            const leafLen = (isHeart ? 0.46 : (isLance ? 0.62 : 0.68)) + (li % 3) * 0.08;
+            const leafMaxW = (isHeart ? 0.16 : (isSerrated ? 0.11 : (isLance ? 0.085 : 0.105))) + (li % 2) * 0.018;
+            const archOut = (isHeart ? 0.38 : 0.34) + (li % 3) * 0.09;
+            const startY = WAIST_Y - 0.04 + yBias + (li % 2) * 0.04;
+
+            for (let i = 0; i < ptsEach; i++) {
+              const rMode = rng();
+              const u = Math.pow(rng(), 0.85);
+              let v = rng() * 2 - 1, isRimOrRib = false;
+              if (rMode < 0.26) {
+                isRimOrRib = true;
+                v = rng() < 0.58 ? (rng() - 0.5) * 0.10 : (rng() < 0.5 ? -0.48 : 0.48) + (rng() - 0.5) * 0.05;
+              } else if (rMode < 0.46) {
+                isRimOrRib = true;
+                v = (rng() < 0.5 ? -1 : 1) * (0.88 + rng() * 0.12);
+              }
+
+              let widthEnv = Math.sin(Math.pow(u, 0.68) * Math.PI);
+              if (isHeart) widthEnv = Math.sin(Math.pow(u, 0.46) * Math.PI) * (1.0 - 0.25 * u);
+              else if (isSerrated) widthEnv *= (0.92 + 0.08 * Math.sin(u * 28.0));
+
+              const width = widthEnv * leafMaxW;
+              const outR = 0.055 + Math.pow(u, 1.25) * archOut;
+              const archY = startY + Math.sin(u * Math.PI * 0.78) * leafLen;
+              const lx = outR - (1.0 - v * v) * 0.022;
+              const lz = v * width;
+              let wx = lx * ca - lz * sa, wy = archY, wz = lx * sa + lz * ca;
+
+              if (Math.abs(v) > 0.86) {
+                wx += (rng() - 0.5) * 0.018; wy += (rng() - 0.5) * 0.018; wz += (rng() - 0.5) * 0.018;
+              }
+              addP(wx, wy, wz, isRimOrRib ? (1.62 + rng() * 0.90) : (1.38 + rng() * 0.68), Math.max(0, wy - WAIST_Y) * 1.05, 0.08 + u * 0.24, rng(), isRimOrRib ? ROLE_LEAF_RIM : ROLE_LEAF_BODY, 0, clamp(0.28 + u * 0.70, 0, 1));
+            }
+          }
+        }
+
+        // --- ASSEMBLE SELECTED BOUQUET (SCALED BY TOP DENSITY SLIDER) ---
+        if (flowerId === 'tulips') {
+          const specs = [
+            { hx: -0.02, hy: 0.58, hz: -0.04, tiltDeg: 4,  azimDeg: 18,  scale: 1.08, variant: 0 },
+            { hx:  0.25, hy: 0.47, hz:  0.00, tiltDeg: 18, azimDeg: 20,  scale: 1.00, variant: 1 },
+            { hx: -0.26, hy: 0.49, hz:  0.12, tiltDeg: 20, azimDeg: 146, scale: 1.02, variant: 2 },
+            { hx: -0.22, hy: 0.45, hz: -0.24, tiltDeg: 21, azimDeg: 224, scale: 0.98, variant: 0 },
+            { hx:  0.24, hy: 0.44, hz: -0.22, tiltDeg: 19, azimDeg: 320, scale: 0.98, variant: 1 },
+            { hx:  0.46, hy: 0.29, hz: -0.08, tiltDeg: 32, azimDeg: 4,   scale: 0.94, variant: 2 },
+            { hx: -0.44, hy: 0.30, hz:  0.04, tiltDeg: 34, azimDeg: 174, scale: 0.96, variant: 1 },
+            { hx: -0.24, hy: 0.26, hz:  0.24, tiltDeg: 28, azimDeg: 122, scale: 0.95, variant: 0 },
+            { hx: -0.04, hy: 0.32, hz: -0.38, tiltDeg: 34, azimDeg: 266, scale: 0.93, variant: 2 }
+          ];
+          const headPts = Math.round(15400 * scaleB);
+          const stemPts = Math.round(2000 * scaleB);
+          specs.forEach((s, i) => { addTulipHead(s, headPts, i); addStem(s.hx, s.hy, s.hz, stemPts, false); });
+          addArchingLeaves(12, Math.round(2700 * scaleB), 'sword', 0.0);
+
+        } else if (flowerId === 'roses') {
+          // 8 Distinct, Well-Spaced Classic Bouquet Roses (🌹 goblet/cone silhouette)
+          const specs = [
+            { hx: -0.02, hy: 0.58, hz: -0.04, tiltDeg: 6,  azimDeg: 22,  scale: 1.12 },
+            { hx:  0.27, hy: 0.46, hz:  0.00, tiltDeg: 19, azimDeg: 28,  scale: 1.02 },
+            { hx: -0.28, hy: 0.48, hz:  0.10, tiltDeg: 20, azimDeg: 144, scale: 1.04 },
+            { hx: -0.22, hy: 0.44, hz: -0.24, tiltDeg: 22, azimDeg: 226, scale: 0.98 },
+            { hx:  0.24, hy: 0.43, hz: -0.22, tiltDeg: 20, azimDeg: 318, scale: 0.98 },
+            { hx:  0.46, hy: 0.26, hz: -0.08, tiltDeg: 32, azimDeg: 6,   scale: 0.96 },
+            { hx: -0.45, hy: 0.27, hz:  0.02, tiltDeg: 34, azimDeg: 174, scale: 0.96 },
+            { hx: -0.22, hy: 0.26, hz:  0.24, tiltDeg: 28, azimDeg: 120, scale: 0.95 }
+          ];
+          const headPts = Math.round(17600 * scaleB);
+          const stemPts = Math.round(2200 * scaleB);
+          specs.forEach((s, i) => { addBouquetRoseHead(s, headPts, i); addStem(s.hx, s.hy, s.hz, stemPts, true); });
+          addBabysBreath(Math.round(5200 * scaleB));
+          addArchingLeaves(10, Math.round(2600 * scaleB), 'serrated', -0.04);
+
+        } else if (flowerId === 'sunflowers') {
+          // 6 Generously Spaced, Forward-Facing Sunflowers
+          const specs = [
+            { hx: -0.02, hy: 0.56, hz: -0.02, tiltDeg: 62, azimDeg: 90,  scale: 1.15 },
+            { hx:  0.34, hy: 0.44, hz: -0.04, tiltDeg: 70, azimDeg: 64,  scale: 1.02 },
+            { hx: -0.36, hy: 0.46, hz:  0.04, tiltDeg: 68, azimDeg: 118, scale: 1.05 },
+            { hx: -0.26, hy: 0.22, hz:  0.14, tiltDeg: 74, azimDeg: 112, scale: 0.96 },
+            { hx:  0.44, hy: 0.18, hz: -0.12, tiltDeg: 76, azimDeg: 52,  scale: 0.94 },
+            { hx: -0.04, hy: 0.44, hz: -0.32, tiltDeg: 64, azimDeg: 268, scale: 0.96 }
+          ];
+          const headPts = Math.round(23500 * scaleB);
+          const stemPts = Math.round(2800 * scaleB);
+          specs.forEach((s, i) => { addSunflowerHead(s, headPts, i); addStem(s.hx, s.hy, s.hz, stemPts, false); });
+          addArchingLeaves(10, Math.round(3000 * scaleB), 'heart', -0.10);
+
+        } else if (flowerId === 'lilies') {
+          // 6 Sculpted Stargazer Lilies
+          const specs = [
+            { hx: -0.02, hy: 0.56, hz: -0.02, tiltDeg: 38, azimDeg: 88,  scale: 1.14 },
+            { hx:  0.32, hy: 0.44, hz:  0.00, tiltDeg: 48, azimDeg: 56,  scale: 1.04 },
+            { hx: -0.34, hy: 0.46, hz:  0.10, tiltDeg: 46, azimDeg: 126, scale: 1.06 },
+            { hx: -0.24, hy: 0.40, hz: -0.26, tiltDeg: 44, azimDeg: 226, scale: 1.00 },
+            { hx:  0.26, hy: 0.39, hz: -0.24, tiltDeg: 44, azimDeg: 316, scale: 1.00 },
+            { hx: -0.32, hy: 0.24, hz:  0.22, tiltDeg: 52, azimDeg: 118, scale: 0.96 }
+          ];
+          const headPts = Math.round(23500 * scaleB);
+          const stemPts = Math.round(2800 * scaleB);
+          specs.forEach((s, i) => { addLilyHead(s, headPts, i); addStem(s.hx, s.hy, s.hz, stemPts, false); });
+          addArchingLeaves(12, Math.round(2600 * scaleB), 'lance', -0.04);
+
+        } else {
+          // Mixed Designer Bouquet: Pink Tulips + Red Bouquet Roses + Golden Sunflowers + Stargazer Lilies
+          const tulips = [
+            { hx: -0.02, hy: 0.62, hz: -0.04, tiltDeg: 6,  azimDeg: 84,  scale: 1.08, variant: 0 },
+            { hx: -0.34, hy: 0.48, hz:  0.10, tiltDeg: 22, azimDeg: 138, scale: 1.02, variant: 1 }
+          ];
+          const roses = [
+            { hx:  0.30, hy: 0.48, hz:  0.00, tiltDeg: 20, azimDeg: 48,  scale: 1.06 },
+            { hx: -0.24, hy: 0.26, hz:  0.22, tiltDeg: 28, azimDeg: 118, scale: 1.00 }
+          ];
+          const sunflowers = [
+            { hx: -0.44, hy: 0.24, hz: -0.06, tiltDeg: 68, azimDeg: 132, scale: 0.98 },
+            { hx:  0.44, hy: 0.24, hz: -0.10, tiltDeg: 70, azimDeg: 56,  scale: 0.98 }
+          ];
+          const lilies = [
+            { hx:  0.04, hy: 0.46, hz: -0.30, tiltDeg: 42, azimDeg: 268, scale: 1.04 }
+          ];
+          const stemPts = Math.round(2200 * scaleB);
+          tulips.forEach((s, i) => { addTulipHead(s, Math.round(19000 * scaleB), i); addStem(s.hx, s.hy, s.hz, stemPts, false); });
+          roses.forEach((s, i) => { addBouquetRoseHead(s, Math.round(20500 * scaleB), i + 2); addStem(s.hx, s.hy, s.hz, stemPts, true); });
+          sunflowers.forEach((s, i) => { addSunflowerHead(s, Math.round(21500 * scaleB), i + 4); addStem(s.hx, s.hy, s.hz, stemPts, false); });
+          lilies.forEach((s, i) => { addLilyHead(s, Math.round(22000 * scaleB), i + 6); addStem(s.hx, s.hy, s.hz, stemPts, false); });
+          addBabysBreath(Math.round(5200 * scaleB));
+          addArchingLeaves(10, Math.round(2700 * scaleB), 'sword', -0.04);
+        }
+
+        // Luminous Champagne-Gold Silk Ribbon Wrap + Sculpted Bow Loops + Flowing Tails
+        const wrapPts = Math.round(3600 * scaleB);
+        for (let i = 0; i < wrapPts; i++) {
+          const ang = rng() * Math.PI * 2;
+          const r = 0.092 + Math.cos(ang * 2) * 0.008 + (rng() - 0.5) * 0.008;
+          addP(Math.cos(ang) * r, WAIST_Y + (rng() - 0.5) * 0.095, Math.sin(ang) * r, 1.52 + rng() * 0.78, 0.05, 0.64, rng(), ROLE_RIBBON, 0, 0.35 + 0.65 * (0.5 + 0.5 * Math.cos(ang - 1.2)));
+        }
+        const bowPts = Math.round(3800 * scaleB);
+        for (let i = 0; i < bowPts; i++) {
+          const side = i % 2 === 0 ? 1 : -1;
+          const t = rng() * Math.PI * 2;
+          const band = (rng() - 0.5) * 0.048;
+          addP(side * (0.04 + Math.sin(t * 0.5) * 0.16), WAIST_Y + Math.sin(t) * 0.075 + band * 0.4, 0.105 + Math.sin(t * 0.5) * 0.055 + band * 0.6, 1.56 + rng() * 0.86, 0.18, 0.68, rng(), ROLE_RIBBON, 0, 0.45 + 0.55 * Math.sin(t * 0.5));
+        }
+        const tailPts = Math.round(2800 * scaleB);
+        for (let i = 0; i < tailPts; i++) {
+          const side = i % 2 === 0 ? 1 : -1;
+          const u = rng();
+          const w = (rng() - 0.5) * 0.036;
+          addP(side * (0.04 + u * 0.16 + Math.sin(u * 4.2) * 0.03) + w, WAIST_Y - 0.02 - u * 0.44, 0.105 + Math.cos(u * 3.5) * 0.035 + w * 0.4, 1.52 + rng() * 0.80, 0.12 + u * 0.72, 0.70 + u * 0.08, rng(), ROLE_RIBBON, 0, 1.0 - u * 0.35);
+        }
+
+        // 700 Drifting Golden Fireflies / Pollen Motes (stage = 1.0)
+        for (let i = 0; i < 700; i++) {
+          const rad = 0.20 + Math.sqrt(rng()) * 1.22;
+          const ang = rng() * Math.PI * 2;
+          addP(Math.cos(ang) * rad, (rng() * 2 - 1) * 1.05, Math.sin(ang) * rad * 0.85, 1.80 + rng() * 2.1, 1.0, 1.0, rng(), rng() < 0.58 ? ROLE_DUST_A : ROLE_DUST_B, 0, 1.0);
+        }
+
+        // 1,100 Golden Stardust Fountain Burst Particles (stage = 2.0)
+        for (let i = 0; i < 1100; i++) {
+          const ang = rng() * Math.PI * 2;
+          const r = Math.sqrt(rng()) * 0.22;
+          addP(Math.cos(ang) * r, 0.16, Math.sin(ang) * r, 1.95 + rng() * 2.3, 0.4 + rng() * 0.9, 2.0, rng(), ROLE_BURST, 0, 1.0);
+        }
+
+        particleData = posBufferMaster.subarray(0, pCount * P_STRIDE);
+        particleMeta = metaBufferMaster.subarray(0, pCount * 3);
+        particleCount = pCount;
+
+        applyPaletteToParticles();
+      }
+
+      // =======================================================================
+      // 5. WEBGL2 ENGINE: SOLID 3D GIFT/CARD PASS + PARTICLE PASS + 4-PASS BLOOM
+      // =======================================================================
+      const canvas = $('scene-canvas');
+      let gl = null;
+      let useWebGL = false;
+      let viewW = window.innerWidth || 390;
+      let viewH = window.innerHeight || 844;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2.0);
+
+      let progSolid = null;
+      let progParticle = null;
+      let progExtract = null;
+      let progBlur = null;
+      let progComposite = null;
+
+      let vaoCard = null, vboCard = null;
+      let vaoGift = null, vboGift = null;
+      let vaoParticles = null, vboParticles = null;
+      let vaoQuad = null;
+
+      let texCardFront = null, texCardBack = null, texGiftTag = null;
+      let fboScene = null, texScene = null, rboDepth = null;
+      let fboBloomA = null, texBloomA = null;
+      let fboBloomB = null, texBloomB = null;
+      let fboReady = false;
+      let bloomW = 2, bloomH = 2;
+
+      const uLoc = {};
+
+      function compileShader(type, src) {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+          const log = gl.getShaderInfoLog(s);
+          gl.deleteShader(s);
+          throw new Error(log);
+        }
+        return s;
+      }
+
+      function createProgram(vs, fs) {
+        const p = gl.createProgram();
+        const v = compileShader(gl.VERTEX_SHADER, vs);
+        const f = compileShader(gl.FRAGMENT_SHADER, fs);
+        gl.attachShader(p, v);
+        gl.attachShader(p, f);
+        gl.linkProgram(p);
+        gl.deleteShader(v);
+        gl.deleteShader(f);
+        if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+          const log = gl.getProgramInfoLog(p);
+          gl.deleteProgram(p);
+          throw new Error(log);
+        }
+        return p;
+      }
+
+      function createTarget(w, h, withDepth) {
+        const tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+        const fbo = gl.createFramebuffer();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+
+        let rbo = null;
+        if (withDepth) {
+          rbo = gl.createRenderbuffer();
+          gl.bindRenderbuffer(gl.RENDERBUFFER, rbo);
+          gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h);
+          gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rbo);
+        }
+
+        const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        return { fbo, tex, rbo, ok };
+      }
+
+      function rebuildFBOs() {
+        if (!useWebGL || !gl) return;
+        if (fboScene) gl.deleteFramebuffer(fboScene);
+        if (texScene) gl.deleteTexture(texScene);
+        if (rboDepth) gl.deleteRenderbuffer(rboDepth);
+        if (fboBloomA) gl.deleteFramebuffer(fboBloomA);
+        if (texBloomA) gl.deleteTexture(texBloomA);
+        if (fboBloomB) gl.deleteFramebuffer(fboBloomB);
+        if (texBloomB) gl.deleteTexture(texBloomB);
+
+        const sw = Math.max(2, canvas.width);
+        const sh = Math.max(2, canvas.height);
+        bloomW = Math.max(2, Math.floor(sw * 0.25));
+        bloomH = Math.max(2, Math.floor(sh * 0.25));
+
+        const s = createTarget(sw, sh, true);
+        const a = createTarget(bloomW, bloomH, false);
+        const b = createTarget(bloomW, bloomH, false);
+        if (s.ok && a.ok && b.ok) {
+          fboScene = s.fbo; texScene = s.tex; rboDepth = s.rbo;
+          fboBloomA = a.fbo; texBloomA = a.tex;
+          fboBloomB = b.fbo; texBloomB = b.tex;
+          fboReady = true;
+        } else {
+          fboReady = false;
+        }
+      }
+
+      function uploadTex(tex, srcCanvas) {
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, srcCanvas);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
+        if (aniso) {
+          gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+        }
+      }
+
+      function uploadCardAndTagTextures() {
+        if (!useWebGL || !gl || !texCardFront) return;
+        uploadTex(texCardFront, cardFrontCanvas);
+        uploadTex(texCardBack, cardBackCanvas);
+        uploadTex(texGiftTag, giftTagCanvas);
+      }
+
+      function uploadParticleBuffer() {
+        if (!useWebGL || !gl || !vboParticles) return;
+        gl.bindBuffer(gl.ARRAY_BUFFER, vboParticles);
+        gl.bufferData(gl.ARRAY_BUFFER, particleData, gl.STATIC_DRAW);
+      }
+
+      function initWebGL() {
+        try {
+          gl = canvas.getContext('webgl2', {
+            alpha: false,
+            antialias: false,
+            depth: true,
+            stencil: false,
+            preserveDrawingBuffer: false,
+            powerPreference: 'high-performance'
+          });
+          if (!gl) return false;
+
+          const solidVS = `#version 300 es
+precision highp float;
+
+layout(location = 0) in vec3 aPos;
+layout(location = 1) in vec3 aNormal;
+layout(location = 2) in vec4 aUvMatPart;
+
+uniform float uAspect;
+uniform float uTime;
+uniform float uYaw;
+uniform float uPitch;
+uniform float uZoom;
+uniform int   uObjectMode;
+uniform float uReveal;
+
+out vec3  vNormal;
+out vec2  vUv;
+out float vMat;
+out vec3  vViewPos;
+out float vAlphaFade;
+
+vec3 rotateYX(vec3 p, float yaw, float pitch) {
+  float cy = cos(yaw), sy = sin(yaw);
+  vec3 r1 = vec3(p.x * cy + p.z * sy, p.y, -p.x * sy + p.z * cy);
+  float cx = cos(pitch), sx = sin(pitch);
+  return vec3(r1.x, r1.y * cx - r1.z * sx, r1.y * sx + r1.z * cx);
+}
+
+void main() {
+  vec3 pos = aPos;
+  vec3 norm = aNormal;
+  float part = aUvMatPart.w;
+  float fade = 1.0;
+
+  if (uObjectMode == 0) {
+    float ease = 1.0 - pow(1.0 - clamp(uReveal, 0.0, 1.0), 3.0);
+    vec3 anchor = vec3(0.04, -0.34, 0.08);
+    pos = mix(anchor + (pos - anchor) * vec3(0.75, 0.25, 0.75) - vec3(0.0, 0.16, 0.0), pos, ease);
+
+    float swayAmp = max(0.0, pos.y + 0.34) * 1.12;
+    float w1 = sin(uTime * 1.35 + pos.x * 2.4 + pos.z * 1.8);
+    pos.x += w1 * 0.026 * swayAmp;
+    pos.z += sin(uTime * 1.05 + pos.x * 2.0) * 0.018 * swayAmp;
+    pos.y -= abs(w1) * 0.006 * swayAmp;
+    fade = smoothstep(0.0, 0.25, uReveal);
+  } else {
+    float floatY = sin(uTime * 1.65) * 0.032;
+    if (part > 0.5 && uReveal > 0.001) {
+      float lidT = clamp(uReveal / 0.45, 0.0, 1.0);
+      float lidEase = 1.0 - pow(1.0 - lidT, 3.0);
+      float tilt = -lidEase * 0.92;
+      vec3 pivot = vec3(0.0, 0.15, -0.28);
+      vec3 lp = pos - pivot;
+      float c = cos(tilt), s = sin(tilt);
+      pos = pivot + vec3(lp.x, lp.y * c - lp.z * s, lp.y * s + lp.z * c) + vec3(0.0, lidEase * 0.36, -lidEase * 0.10);
+      norm = vec3(norm.x, norm.y * c - norm.z * s, norm.y * s + norm.z * c);
+    }
+    float shrink = smoothstep(0.28, 0.85, uReveal);
+    pos *= (1.0 - shrink * 0.65);
+    pos.y += floatY - shrink * 0.22;
+    fade = 1.0 - smoothstep(0.32, 0.82, uReveal);
+  }
+
+  pos = rotateYX(pos, uYaw, uPitch);
+  norm = normalize(rotateYX(norm, uYaw, uPitch));
+  pos.xy *= uZoom;
+  pos.y += (uObjectMode == 0) ? 0.04 : 0.06;
+
+  float camZ = 2.55;
+  float zDist = max(0.45, camZ - pos.z);
+  float fovScale = 1.98 / zDist;
+  vec2 ndc = vec2((pos.x * fovScale) / uAspect, pos.y * fovScale);
+  float depthNdc = clamp((pos.z + 1.6) / 3.2, 0.0, 1.0);
+
+  gl_Position = vec4(ndc, 1.0 - depthNdc * 2.0, 1.0);
+  vNormal = norm;
+  vUv = aUvMatPart.xy;
+  vMat = aUvMatPart.z;
+  vViewPos = pos;
+  vAlphaFade = fade;
+}
+`;
+
+          const solidFS = `#version 300 es
+precision highp float;
+
+uniform sampler2D uTexFront;
+uniform sampler2D uTexBack;
+uniform sampler2D uTexTag;
+uniform vec3  uBounceTint;
+uniform vec3  uEdgeColor;
+
+in vec3  vNormal;
+in vec2  vUv;
+in float vMat;
+in vec3  vViewPos;
+in float vAlphaFade;
+
+out vec4 fragColor;
+
+void main() {
+  if (vAlphaFade < 0.02) discard;
+
+  if (vMat < 1.5) {
+    vec2 p = (vUv - 0.5) * vec2(0.50, 0.325);
+    vec2 b = vec2(0.25, 0.1625) - vec2(0.020);
+    vec2 q = abs(p) - b;
+    float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.020;
+    if (d > 0.0) discard;
+  }
+
+  vec3 N = normalize(vNormal);
+  vec3 L = normalize(vec3(-0.38, 0.62, 0.78));
+  vec3 V = normalize(vec3(0.0, 0.0, 2.55) - vViewPos);
+  vec3 H = normalize(L + V);
+  float ndl = max(dot(N, L), 0.0);
+  float rim = pow(1.0 - max(dot(N, V), 0.0), 2.4);
+  float spec = pow(max(dot(N, H), 0.0), 32.0);
+
+  vec3 col;
+  float bloomAlpha = 0.0;
+
+  if (vMat < 0.5) {
+    vec3 tex = texture(uTexFront, vUv).rgb;
+    col = tex * (vec3(0.82 + 0.24 * ndl) + uBounceTint * (0.08 + 0.11 * rim));
+  } else if (vMat < 1.5) {
+    vec3 tex = texture(uTexBack, vUv).rgb;
+    col = tex * (vec3(0.78 + 0.24 * ndl) + uBounceTint * (0.08 + 0.11 * rim));
+  } else if (vMat < 2.5) {
+    col = uEdgeColor * (0.72 + 0.30 * ndl) + uBounceTint * 0.08;
+  } else if (vMat < 3.5) {
+    vec3 gold = vec3(0.90, 0.74, 0.40);
+    col = gold * (0.52 + 0.62 * ndl) + vec3(1.0, 0.96, 0.80) * spec * 0.92 + uBounceTint * 0.10;
+    bloomAlpha = 0.44;
+  } else if (vMat < 4.5) {
+    vec3 velvet = vec3(0.048, 0.052, 0.078);
+    col = velvet * (0.58 + 0.78 * ndl) + vec3(0.18, 0.17, 0.25) * rim * 0.78 + vec3(0.26, 0.24, 0.30) * spec * 0.30;
+    bloomAlpha = 0.0;
+  } else {
+    vec3 tex = texture(uTexTag, vUv).rgb;
+    col = tex * (0.80 + 0.28 * ndl) + vec3(1.0, 0.95, 0.78) * spec * 0.25;
+    bloomAlpha = 0.06;
+  }
+
+  fragColor = vec4(col * vAlphaFade, bloomAlpha * vAlphaFade);
+}
+`;
+
+          const particleVS = `#version 300 es
+precision highp float;
+
+layout(location = 0) in vec3 aPos;
+layout(location = 1) in vec3 aColor;
+layout(location = 2) in vec4 aMeta;
+
+uniform float uAspect;
+uniform float uDpr;
+uniform float uTime;
+uniform float uYaw;
+uniform float uPitch;
+uniform float uZoom;
+uniform float uBloomProg;
+uniform float uBurstProg;
+
+out vec3  vColor;
+out float vAlpha;
+out float vSoftness;
+
+vec3 rotateYX(vec3 p, float yaw, float pitch) {
+  float cy = cos(yaw), sy = sin(yaw);
+  vec3 r1 = vec3(p.x * cy + p.z * sy, p.y, -p.x * sy + p.z * cy);
+  float cx = cos(pitch), sx = sin(pitch);
+  return vec3(r1.x, r1.y * cx - r1.z * sx, r1.y * sx + r1.z * cx);
+}
+
+void main() {
+  vec3 pos = aPos;
+  vec3 col = aColor;
+  float sz = aMeta.x;
+  float swayAmp = aMeta.y;
+  float stage = aMeta.z;
+  float seed = aMeta.w;
+  float alpha = 0.92;
+  vSoftness = 0.56;
+
+  if (stage > 1.5) {
+    if (uBurstProg <= 0.001 || uBurstProg >= 0.999) {
+      gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      gl_PointSize = 0.0;
+      vColor = col; vAlpha = 0.0; vSoftness = 0.88;
+      return;
+    }
+    float t = clamp((uBurstProg - seed * 0.14) / 0.86, 0.0, 1.0);
+    float ease = 1.0 - pow(1.0 - t, 2.6);
+    float ang = seed * 6.28318 * 5.0 + t * 3.5;
+    float spread = (0.12 + swayAmp * 0.95) * ease;
+    pos.x += cos(ang) * spread;
+    pos.z += sin(ang) * spread;
+    pos.y += ease * (0.65 + swayAmp * 0.85) - t * t * 0.25;
+    alpha = sin(t * 3.1415926) * 0.98;
+    vSoftness = 0.88;
+  } else if (stage > 0.95) {
+    float t = uTime * (0.20 + seed * 0.24);
+    float ang = t + seed * 6.28318;
+    pos.x += sin(ang) * 0.14;
+    pos.z += cos(ang * 0.85) * 0.14;
+    pos.y = mod(pos.y + uTime * (0.045 + seed * 0.065) + 1.05, 2.10) - 1.05;
+    alpha = 0.34 + 0.56 * (0.5 + 0.5 * sin(uTime * 2.4 + seed * 24.0));
+    vSoftness = 0.88;
+  } else {
+    if (uBloomProg <= 0.001) {
+      gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      gl_PointSize = 0.0;
+      vColor = col; vAlpha = 0.0; vSoftness = 0.56;
+      return;
+    }
+    float w1 = sin(uTime * 1.35 + pos.x * 2.4 + pos.z * 1.8);
+    float w2 = cos(uTime * 2.25 - pos.y * 2.6 + seed * 4.5) * 0.45;
+    pos.x += (w1 + w2) * 0.028 * swayAmp;
+    pos.z += sin(uTime * 1.05 + pos.x * 2.0) * 0.020 * swayAmp;
+    pos.y -= abs(w1) * 0.007 * swayAmp;
+
+    if (uBloomProg < 0.999) {
+      float delay = stage * 0.48 + seed * 0.14;
+      float lp = clamp((uBloomProg - delay) / 0.48, 0.0, 1.0);
+      float ease = 1.0 - pow(1.0 - lp, 4.0);
+      float swirlAng = (1.0 - ease) * (3.6 + seed * 3.0);
+      float cs = cos(swirlAng), sn = sin(swirlAng);
+      vec3 origin = vec3(
+        (seed - 0.5) * 0.35,
+        0.12 + (fract(seed * 5.3) - 0.5) * 0.25,
+        (fract(seed * 7.3) - 0.5) * 0.35
+      );
+      vec3 swirled = vec3(
+        pos.x * cs - pos.z * sn,
+        pos.y,
+        pos.x * sn + pos.z * cs
+      );
+      pos = mix(origin, swirled, ease);
+      alpha *= smoothstep(0.0, 0.22, lp);
+    }
+    alpha *= (0.86 + 0.14 * sin(uTime * 2.1 + seed * 19.0));
+  }
+
+  pos = rotateYX(pos, uYaw, uPitch);
+  pos.xy *= uZoom;
+  pos.y += 0.04;
+
+  float camZ = 2.55;
+  float zDist = max(0.45, camZ - pos.z);
+  float fovScale = 1.98 / zDist;
+  vec2 ndc = vec2((pos.x * fovScale) / uAspect, pos.y * fovScale);
+  float depthNdc = clamp((pos.z + 1.6) / 3.2, 0.0, 1.0);
+
+  gl_Position = vec4(ndc, 1.0 - depthNdc * 2.0, 1.0);
+  gl_PointSize = clamp(sz * uDpr * (1.88 / zDist) * clamp(uZoom, 0.55, 2.2), 1.8, 28.0);
+  vColor = col;
+  vAlpha = alpha;
+}
+`;
+
+          const particleFS = `#version 300 es
+precision highp float;
+in vec3  vColor;
+in float vAlpha;
+in float vSoftness;
+out vec4 fragColor;
+
+void main() {
+  vec2 c = gl_PointCoord - 0.5;
+  float r2 = dot(c, c);
+  if (r2 > 0.25) discard;
+  float r = sqrt(r2) * 2.0;
+  float disc = smoothstep(1.0, 0.22, r);
+  float glow = pow(max(0.0, 1.0 - r), 1.75);
+  float a = mix(disc, glow, vSoftness) * vAlpha;
+  if (a < 0.05) discard;
+  fragColor = vec4(vColor, a);
+}
+`;
+
+          const fsTriVS = `#version 300 es
+precision highp float;
+out vec2 vUv;
+void main() {
+  vec2 p = vec2((gl_VertexID == 1) ? 3.0 : -1.0, (gl_VertexID == 2) ? 3.0 : -1.0);
+  vUv = p * 0.5 + 0.5;
+  gl_Position = vec4(p, 0.0, 1.0);
+}
+`;
+
+          const extractFS = `#version 300 es
+precision highp float;
+uniform sampler2D uTex;
+uniform float uThreshold;
+in vec2 vUv;
+out vec4 fragColor;
+
+void main() {
+  vec4 s = texture(uTex, vUv);
+  float glowMask = smoothstep(0.08, 0.82, s.a);
+  vec3 c = s.rgb * glowMask;
+  float peak = max(c.r, max(c.g, c.b));
+  float soft = smoothstep(uThreshold, uThreshold + 0.34, peak);
+  float lum = dot(c, vec3(0.299, 0.587, 0.114));
+  vec3 sat = mix(vec3(lum), c, 1.32);
+  fragColor = vec4(max(vec3(0.0), sat) * soft, 1.0);
+}
+`;
+
+          const blurFS = `#version 300 es
+precision highp float;
+uniform sampler2D uTex;
+uniform vec2 uDir;
+in vec2 vUv;
+out vec4 fragColor;
+
+void main() {
+  vec3 sum = texture(uTex, vUv).rgb * 0.227027;
+  sum += texture(uTex, vUv + uDir * 1.0).rgb * 0.1945946;
+  sum += texture(uTex, vUv - uDir * 1.0).rgb * 0.1945946;
+  sum += texture(uTex, vUv + uDir * 2.0).rgb * 0.1216216;
+  sum += texture(uTex, vUv - uDir * 2.0).rgb * 0.1216216;
+  sum += texture(uTex, vUv + uDir * 3.0).rgb * 0.054054;
+  sum += texture(uTex, vUv - uDir * 3.0).rgb * 0.054054;
+  sum += texture(uTex, vUv + uDir * 4.0).rgb * 0.016216;
+  sum += texture(uTex, vUv - uDir * 4.0).rgb * 0.016216;
+  fragColor = vec4(sum, 1.0);
+}
+`;
+
+          const compositeFS = `#version 300 es
+precision highp float;
+uniform sampler2D uScene;
+uniform sampler2D uBloom;
+uniform float uBloomStrength;
+uniform vec3  uBloomTint;
+in vec2 vUv;
+out vec4 fragColor;
+
+vec3 aces(vec3 x) {
+  const float a = 2.51, b = 0.03, c = 2.43, d = 0.59, e = 0.14;
+  return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
+}
+
+void main() {
+  vec4 sc = texture(uScene, vUv);
+  vec3 bloom = texture(uBloom, vUv).rgb * uBloomStrength * uBloomTint;
+  float cardProtection = mix(0.24, 1.0, smoothstep(0.05, 0.55, sc.a));
+  vec3 hdr = sc.rgb + bloom * cardProtection * (1.0 - sc.rgb * 0.30);
+  vec3 mapped = aces(hdr * 1.18);
+  float lum = dot(mapped, vec3(0.299, 0.587, 0.114));
+  vec3 vivid = clamp(mix(vec3(lum), mapped, 1.14), 0.0, 1.0);
+  fragColor = vec4(vivid, 1.0);
+}
+`;
+
+          progSolid = createProgram(solidVS, solidFS);
+          progParticle = createProgram(particleVS, particleFS);
+          progExtract = createProgram(fsTriVS, extractFS);
+          progBlur = createProgram(fsTriVS, blurFS);
+          progComposite = createProgram(fsTriVS, compositeFS);
+
+          uLoc.sAspect = gl.getUniformLocation(progSolid, 'uAspect');
+          uLoc.sTime = gl.getUniformLocation(progSolid, 'uTime');
+          uLoc.sYaw = gl.getUniformLocation(progSolid, 'uYaw');
+          uLoc.sPitch = gl.getUniformLocation(progSolid, 'uPitch');
+          uLoc.sZoom = gl.getUniformLocation(progSolid, 'uZoom');
+          uLoc.sMode = gl.getUniformLocation(progSolid, 'uObjectMode');
+          uLoc.sReveal = gl.getUniformLocation(progSolid, 'uReveal');
+          uLoc.sTexF = gl.getUniformLocation(progSolid, 'uTexFront');
+          uLoc.sTexB = gl.getUniformLocation(progSolid, 'uTexBack');
+          uLoc.sTexT = gl.getUniformLocation(progSolid, 'uTexTag');
+          uLoc.sBounce = gl.getUniformLocation(progSolid, 'uBounceTint');
+          uLoc.sEdge = gl.getUniformLocation(progSolid, 'uEdgeColor');
+
+          uLoc.pAspect = gl.getUniformLocation(progParticle, 'uAspect');
+          uLoc.pDpr = gl.getUniformLocation(progParticle, 'uDpr');
+          uLoc.pTime = gl.getUniformLocation(progParticle, 'uTime');
+          uLoc.pYaw = gl.getUniformLocation(progParticle, 'uYaw');
+          uLoc.pPitch = gl.getUniformLocation(progParticle, 'uPitch');
+          uLoc.pZoom = gl.getUniformLocation(progParticle, 'uZoom');
+          uLoc.pBloom = gl.getUniformLocation(progParticle, 'uBloomProg');
+          uLoc.pBurst = gl.getUniformLocation(progParticle, 'uBurstProg');
+
+          uLoc.eTex = gl.getUniformLocation(progExtract, 'uTex');
+          uLoc.eThresh = gl.getUniformLocation(progExtract, 'uThreshold');
+          uLoc.bTex = gl.getUniformLocation(progBlur, 'uTex');
+          uLoc.bDir = gl.getUniformLocation(progBlur, 'uDir');
+          uLoc.cScene = gl.getUniformLocation(progComposite, 'uScene');
+          uLoc.cBloom = gl.getUniformLocation(progComposite, 'uBloom');
+          uLoc.cStr = gl.getUniformLocation(progComposite, 'uBloomStrength');
+          uLoc.cTint = gl.getUniformLocation(progComposite, 'uBloomTint');
+
+          function setupSolidVAO(data) {
+            const vbo = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+            gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+            const vao = gl.createVertexArray();
+            gl.bindVertexArray(vao);
+            const stride = MESH_STRIDE * 4;
+            gl.enableVertexAttribArray(0);
+            gl.vertexAttribPointer(0, 3, gl.FLOAT, false, stride, 0);
+            gl.enableVertexAttribArray(1);
+            gl.vertexAttribPointer(1, 3, gl.FLOAT, false, stride, 12);
+            gl.enableVertexAttribArray(2);
+            gl.vertexAttribPointer(2, 4, gl.FLOAT, false, stride, 24);
+            gl.bindVertexArray(null);
+            return { vao, vbo };
+          }
+
+          const cardObj = setupSolidVAO(cardMeshData);
+          vaoCard = cardObj.vao; vboCard = cardObj.vbo;
+          const giftObj = setupSolidVAO(giftMeshData);
+          vaoGift = giftObj.vao; vboGift = giftObj.vbo;
+
+          vboParticles = gl.createBuffer();
+          vaoParticles = gl.createVertexArray();
+          gl.bindVertexArray(vaoParticles);
+          gl.bindBuffer(gl.ARRAY_BUFFER, vboParticles);
+          const pStrideBytes = P_STRIDE * 4;
+          gl.enableVertexAttribArray(0);
+          gl.vertexAttribPointer(0, 3, gl.FLOAT, false, pStrideBytes, 0);
+          gl.enableVertexAttribArray(1);
+          gl.vertexAttribPointer(1, 3, gl.FLOAT, false, pStrideBytes, 12);
+          gl.enableVertexAttribArray(2);
+          gl.vertexAttribPointer(2, 4, gl.FLOAT, false, pStrideBytes, 24);
+          gl.bindVertexArray(null);
+
+          vaoQuad = gl.createVertexArray();
+          texCardFront = gl.createTexture();
+          texCardBack = gl.createTexture();
+          texGiftTag = gl.createTexture();
+          return true;
+        } catch (err) {
+          console.error('WebGL2 init error:', err);
+          gl = null;
+          return false;
+        }
+      }
+
+      function renderWebGL() {
+        const pal = PALETTES[state.paletteIdx];
+        const cardSt = CARD_STYLES[state.cardStyleIdx];
+        const aspect = viewW / Math.max(1, viewH);
+        const yaw = state.phase === 'wrapped'
+          ? state.yaw + Math.sin(state.simTime * 0.55) * 0.24
+          : state.yaw;
+
+        let giftOpenProg = 0;
+        let showGift = false;
+        let bloomProg = 0;
+        let burstProg = 0;
+        let cardReveal = 0;
+
+        if (state.phase === 'wrapped') {
+          showGift = true;
+          giftOpenProg = 0;
+        } else if (state.phase === 'opening') {
+          const p = clamp(state.openElapsed / state.openDuration, 0, 1);
+          giftOpenProg = clamp(p / 0.55, 0, 1);
+          showGift = giftOpenProg < 0.85;
+          burstProg = clamp((p - 0.05) / 0.55, 0, 1);
+          bloomProg = clamp((p - 0.14) / 0.86, 0, 1);
+          cardReveal = clamp((p - 0.36) / 0.50, 0, 1);
+        } else {
+          showGift = false;
+          bloomProg = clamp(state.morphElapsed / state.morphDuration, 0, 1);
+          cardReveal = 1.0;
+        }
+
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fboReady ? fboScene : null);
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.clearColor(0.0, 0.0, 0.0, 0.0);
+        gl.clearDepth(1.0);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+        // Pass 1: Solid 3D Gift Box or Florist Card
+        gl.enable(gl.DEPTH_TEST);
+        gl.depthMask(true);
+        gl.disable(gl.BLEND);
+        gl.useProgram(progSolid);
+        gl.uniform1f(uLoc.sAspect, aspect);
+        gl.uniform1f(uLoc.sTime, state.simTime);
+        gl.uniform1f(uLoc.sYaw, yaw);
+        gl.uniform1f(uLoc.sPitch, state.pitch);
+        gl.uniform1f(uLoc.sZoom, state.zoom);
+        gl.uniform3f(uLoc.sBounce, pal.bounceTint[0], pal.bounceTint[1], pal.bounceTint[2]);
+        gl.uniform3f(uLoc.sEdge, cardSt.paperEdge[0], cardSt.paperEdge[1], cardSt.paperEdge[2]);
+
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, texCardFront);
+        gl.uniform1i(uLoc.sTexF, 0);
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, texCardBack);
+        gl.uniform1i(uLoc.sTexB, 1);
+        gl.activeTexture(gl.TEXTURE2);
+        gl.bindTexture(gl.TEXTURE_2D, texGiftTag);
+        gl.uniform1i(uLoc.sTexT, 2);
+
+        if (showGift) {
+          gl.uniform1i(uLoc.sMode, 1);
+          gl.uniform1f(uLoc.sReveal, giftOpenProg);
+          gl.bindVertexArray(vaoGift);
+          gl.drawArrays(gl.TRIANGLES, 0, giftVertexCount);
+        }
+
+        if (cardReveal > 0.01) {
+          gl.uniform1i(uLoc.sMode, 0);
+          gl.uniform1f(uLoc.sReveal, cardReveal);
+          gl.bindVertexArray(vaoCard);
+          gl.drawArrays(gl.TRIANGLES, 0, cardVertexCount);
+        }
+
+        // Pass 2: High-Contrast Glowing 3D Particles
+        gl.depthMask(false);
+        gl.enable(gl.BLEND);
+        gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE, gl.ONE, gl.ONE);
+
+        gl.useProgram(progParticle);
+        gl.uniform1f(uLoc.pAspect, aspect);
+        gl.uniform1f(uLoc.pDpr, dpr);
+        gl.uniform1f(uLoc.pTime, state.simTime);
+        gl.uniform1f(uLoc.pYaw, yaw);
+        gl.uniform1f(uLoc.pPitch, state.pitch);
+        gl.uniform1f(uLoc.pZoom, state.zoom);
+        gl.uniform1f(uLoc.pBloom, bloomProg);
+        gl.uniform1f(uLoc.pBurst, burstProg);
+
+        gl.bindVertexArray(vaoParticles);
+        gl.drawArrays(gl.POINTS, 0, particleCount);
+
+        gl.depthMask(true);
+        gl.disable(gl.DEPTH_TEST);
+        gl.disable(gl.BLEND);
+
+        if (!fboReady) {
+          gl.bindVertexArray(null);
+          return;
+        }
+
+        // Pass 3: Quarter-Res Alpha-Weighted Bloom Extract
+        gl.bindVertexArray(vaoQuad);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fboBloomA);
+        gl.viewport(0, 0, bloomW, bloomH);
+        gl.useProgram(progExtract);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, texScene);
+        gl.uniform1i(uLoc.eTex, 0);
+        gl.uniform1f(uLoc.eThresh, pal.bloomThreshold);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+        // Pass 4: Dual-Pass Separable 9-Tap Gaussian Blur
+        gl.useProgram(progBlur);
+        gl.uniform1i(uLoc.bTex, 0);
+
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fboBloomB);
+        gl.bindTexture(gl.TEXTURE_2D, texBloomA);
+        gl.uniform2f(uLoc.bDir, 1.4 / bloomW, 0.0);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fboBloomA);
+        gl.bindTexture(gl.TEXTURE_2D, texBloomB);
+        gl.uniform2f(uLoc.bDir, 0.0, 1.4 / bloomH);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fboBloomB);
+        gl.bindTexture(gl.TEXTURE_2D, texBloomA);
+        gl.uniform2f(uLoc.bDir, 2.6 / bloomW, 0.0);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fboBloomA);
+        gl.bindTexture(gl.TEXTURE_2D, texBloomB);
+        gl.uniform2f(uLoc.bDir, 0.0, 2.6 / bloomH);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+        // Pass 5: Vivid Filmic Composite onto #000000
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.useProgram(progComposite);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, texScene);
+        gl.uniform1i(uLoc.cScene, 0);
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, texBloomA);
+        gl.uniform1i(uLoc.cBloom, 1);
+        gl.uniform1f(uLoc.cStr, pal.bloomStrength);
+        gl.uniform3f(uLoc.cTint, pal.bloomTint[0], pal.bloomTint[1], pal.bloomTint[2]);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+        gl.bindVertexArray(null);
+      }
+
+      // =======================================================================
+      // 6. GIFT OPENING & PHYSICS-BASED DIRECTIONAL MOMENTUM LOOP
+      // =======================================================================
+      function openGift() {
+        if (state.phase !== 'wrapped') return;
+        state.phase = 'opening';
+        state.openElapsed = 0;
+        state.yaw = 0.0;
+        state.pitch = 0.10;
+        state.yawDir = 1;
+        state.yawVel = 0.22;
+        state.pitchDir = 0;
+        state.pitchVel = 0.0;
+        state.targetZoom = 1.0;
+
+        $('gift-cloud-wrap').classList.add('hidden-cloud');
+        setTimeout(() => {
+          if (state.phase !== 'wrapped') {
+            $('hud-top').classList.remove('wrapped-hidden');
+            if (!state.uiHidden) {
+              $('hud-bottom').classList.remove('ui-hidden');
+              updateHintVisibility();
+            }
+          }
+        }, 1400);
+      }
+
+      let lastTs = 0;
+      function animate(ts) {
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min((ts - lastTs) * 0.001, 0.05);
+        lastTs = ts;
+
+        state.simTime += dt;
+
+        if (state.phase === 'opening') {
+          state.openElapsed += dt;
+          if (state.openElapsed >= state.openDuration) {
+            state.phase = 'bouquet';
+            state.morphElapsed = state.morphDuration;
+          }
+        } else if (state.phase === 'bouquet' && state.morphElapsed < state.morphDuration) {
+          state.morphElapsed = Math.min(state.morphDuration, state.morphElapsed + dt);
+        }
+
+        // Smooth Directional Momentum Physics (Swipe-to-Steer)
+        if (state.phase !== 'wrapped' && !state.isDragging) {
+          const targetYawVel = state.yawDir * 0.22;
+          const targetPitchVel = state.pitchDir * 0.055;
+          const decay = 1.0 - Math.exp(-dt * 2.4);
+
+          state.yawVel = lerp(state.yawVel, targetYawVel, decay);
+          state.pitchVel = lerp(state.pitchVel, targetPitchVel, decay);
+
+          state.yaw += state.yawVel * dt;
+          state.pitch += state.pitchVel * dt;
+
+          // Softly reverse vertical drift at comfortable tilt limits so bouquet & card never invert
+          if (state.pitch > 0.75) {
+            state.pitch = 0.75;
+            state.pitchDir = -1;
+            state.pitchVel = -Math.abs(state.pitchVel) * 0.5;
+          } else if (state.pitch < -0.55) {
+            state.pitch = -0.55;
+            state.pitchDir = 1;
+            state.pitchVel = Math.abs(state.pitchVel) * 0.5;
+          }
+        }
+
+        const zoomDamp = 1.0 - Math.exp(-dt * 9.0);
+        state.zoom = lerp(state.zoom, state.targetZoom, zoomDamp);
+
+        if (useWebGL) renderWebGL();
+        requestAnimationFrame(animate);
+      }
+
+      // =======================================================================
+      // 7. SWIPE-TO-STEER GESTURES & MINIMAL UI EVENT BINDING
+      // =======================================================================
+      function toggleUIHidden(force) {
+        state.uiHidden = typeof force === 'boolean' ? force : !state.uiHidden;
+        $('btn-eye').classList.toggle('stealth', state.uiHidden);
+        $('eye-open-svg').style.display = state.uiHidden ? 'none' : 'block';
+        $('eye-closed-svg').style.display = state.uiHidden ? 'block' : 'none';
+        $('density-pill').classList.toggle('ui-hidden', state.uiHidden);
+        if (state.phase !== 'wrapped') {
+          $('hud-bottom').classList.toggle('ui-hidden', state.uiHidden);
+        }
+        updateHintVisibility();
+      }
+
+      function bindCanvasGestures() {
+        const pointers = new Map();
+        let lastPinchDist = 0;
+        let lastTapTime = 0;
+        let lastTapPos = { x: 0, y: 0 };
+        let moved = false;
+        let lastMoveTs = 0;
+        let smoothVx = 0;
+        let smoothVy = 0;
+
+        canvas.addEventListener('pointerdown', (e) => {
+          try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+          pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          moved = false;
+          smoothVx = 0;
+          smoothVy = 0;
+          lastMoveTs = performance.now();
+          if (pointers.size === 1) {
+            state.isDragging = true;
+          } else if (pointers.size === 2) {
+            state.isDragging = false;
+            const pts = Array.from(pointers.values());
+            lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+          }
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+          if (!pointers.has(e.pointerId)) return;
+          const prev = pointers.get(e.pointerId);
+          const dx = e.clientX - prev.x;
+          const dy = e.clientY - prev.y;
+          if (Math.hypot(dx, dy) > 3) moved = true;
+          pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+          const now = performance.now();
+          const dt = Math.max(0.004, (now - lastMoveTs) * 0.001);
+          lastMoveTs = now;
+
+          if (pointers.size === 1) {
+            const dYaw = dx * 0.0065;
+            const dPitch = dy * 0.0052;
+            state.yaw += dYaw;
+            state.pitch = clamp(state.pitch + dPitch, -0.55, 0.75);
+
+            // Track smoothed swipe velocity for directional momentum on release
+            smoothVx = lerp(smoothVx, clamp(dYaw / dt, -5.0, 5.0), 0.45);
+            smoothVy = lerp(smoothVy, clamp(dPitch / dt, -3.0, 3.0), 0.45);
+          } else if (pointers.size === 2) {
+            const pts = Array.from(pointers.values());
+            const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+            if (lastPinchDist > 8) {
+              state.targetZoom = clamp(state.targetZoom * (dist / lastPinchDist), 0.55, 2.45);
+            }
+            lastPinchDist = dist;
+          }
+        });
+
+        function onEnd(e) {
+          if (!pointers.has(e.pointerId)) return;
+          const wasSingle = pointers.size === 1;
+          pointers.delete(e.pointerId);
+          if (pointers.size < 2) lastPinchDist = 0;
+          if (pointers.size === 0) state.isDragging = false;
+
+          if (wasSingle && moved && state.phase !== 'wrapped') {
+            // Apply swipe-to-steer momentum in whichever direction she swiped
+            if (Math.abs(smoothVx) > 0.06) {
+              state.yawDir = smoothVx > 0 ? 1 : -1;
+              state.yawVel = smoothVx;
+            }
+            if (Math.abs(smoothVy) > 0.14) {
+              state.pitchDir = smoothVy > 0 ? 1 : -1;
+              state.pitchVel = smoothVy * 0.65;
+            } else {
+              state.pitchDir = 0;
+              state.pitchVel = smoothVy * 0.35;
+            }
+          }
+
+          if (wasSingle && !moved) {
+            if (state.phase === 'wrapped') {
+              openGift();
+              return;
+            }
+            const now = performance.now();
+            const dTap = Math.hypot(e.clientX - lastTapPos.x, e.clientY - lastTapPos.y);
+            if (now - lastTapTime < 320 && dTap < 36) {
+              state.pitch = 0.10;
+              state.pitchDir = 0;
+              state.pitchVel = 0;
+              state.targetZoom = 1.0;
+              showToast('View reset', 1100);
+              lastTapTime = 0;
+            } else {
+              if (state.uiHidden) toggleUIHidden(false);
+              lastTapTime = now;
+              lastTapPos = { x: e.clientX, y: e.clientY };
+            }
+          }
+        }
+
+        canvas.addEventListener('pointerup', onEnd);
+        canvas.addEventListener('pointercancel', onEnd);
+
+        canvas.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          const f = e.deltaY < 0 ? 1.08 : 0.92;
+          state.targetZoom = clamp(state.targetZoom * f, 0.55, 2.45);
+        }, { passive: false });
+      }
+
+      function bindUIEvents() {
+        const cloud = $('gift-cloud-wrap');
+        cloud.addEventListener('click', openGift);
+        cloud.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') openGift();
+        });
+
+        $('btn-eye').addEventListener('click', () => toggleUIHidden());
+
+        // Top Bar: Smooth Particle Density Slider (100k..300k, default 240k)
+        let densityDebounce = null;
+        $('slider-density').addEventListener('input', (e) => {
+          state.density = Number(e.target.value);
+          $('density-val').textContent = `${Math.round(state.density / 1000)}k`;
+          clearTimeout(densityDebounce);
+          densityDebounce = setTimeout(() => {
+            buildCurrentBouquet();
+          }, 90);
+        });
+
+        // Bottom Bar: Replay
+        $('btn-replay-bar').addEventListener('click', () => {
+          dismissOpeningHint();
+          state.phase = 'bouquet';
+          state.morphElapsed = 0;
+        });
+
+        // Bottom Bar: Flower Switcher (auto-selects natural signature palette)
+        $('btn-flower').addEventListener('click', () => {
+          dismissOpeningHint();
+          state.flowerIdx = (state.flowerIdx + 1) % FLOWERS.length;
+          const fl = FLOWERS[state.flowerIdx];
+          $('flower-icon').textContent = fl.icon;
+          $('flower-val').textContent = fl.name;
+
+          state.manualPaletteOverride = false;
+          state.paletteIdx = fl.defaultPalette;
+          syncPaletteUI();
+
+          buildCurrentBouquet();
+          state.morphElapsed = 0;
+          showToast(`${fl.icon} ${fl.name}`, 1300);
+        });
+
+        // Bottom Bar: Color Palette Switcher
+        $('btn-palette').addEventListener('click', () => {
+          dismissOpeningHint();
+          state.manualPaletteOverride = true;
+          state.paletteIdx = (state.paletteIdx + 1) % PALETTES.length;
+          syncPaletteUI();
+          applyPaletteToParticles();
+          showToast(PALETTES[state.paletteIdx].name, 1300);
+        });
+
+        // Bottom Bar: Card Style Switcher
+        $('btn-card-style').addEventListener('click', () => {
+          dismissOpeningHint();
+          state.cardStyleIdx = (state.cardStyleIdx + 1) % CARD_STYLES.length;
+          const cs = CARD_STYLES[state.cardStyleIdx];
+          $('card-val').textContent = cs.name;
+          renderCardTextures();
+          showToast(`Card: ${cs.name}`, 1300);
+        });
+
+        bindCanvasGestures();
+      }
+
+      // =======================================================================
+      // 8. RESIZE & SAFE STARTUP
+      // =======================================================================
+      function handleResize() {
+        viewW = window.innerWidth || 390;
+        viewH = window.innerHeight || 844;
+        dpr = Math.min(window.devicePixelRatio || 1, 2.0);
+        canvas.width = Math.max(2, Math.floor(viewW * dpr));
+        canvas.height = Math.max(2, Math.floor(viewH * dpr));
+        if (useWebGL) rebuildFBOs();
+      }
+
+      bindUIEvents();
+
+      function startEngine() {
+        useWebGL = initWebGL();
+        if (!useWebGL) {
+          $('gl-fallback').style.display = 'flex';
+          return;
+        }
+        handleResize();
+        renderCardTextures();
+        buildCurrentBouquet();
+        requestAnimationFrame(animate);
+      }
+
+      window.addEventListener('resize', handleResize);
+      if (document.readyState === 'complete') {
+        startEngine();
+      } else {
+        window.addEventListener('load', startEngine);
+      }
+    })();
+  </script>
+</body>
+</html>
