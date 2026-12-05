@@ -158,6 +158,19 @@
     #guide-pill.pop {
       animation: pillPop 0.26s ease-out;
     }
+    #guide-pill.pulse-border {
+      animation: guideBorderFlash 1.35s ease-in-out infinite;
+    }
+    @keyframes guideBorderFlash {
+      0%, 100% {
+        border-color: rgba(242, 214, 146, 0.42);
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.76), 0 0 0 0 rgba(249, 217, 140, 0.0);
+      }
+      50% {
+        border-color: rgba(255, 232, 168, 1.0);
+        box-shadow: 0 6px 22px rgba(0, 0, 0, 0.78), 0 0 14px 1px rgba(249, 217, 140, 0.48);
+      }
+    }
     @keyframes pillPop {
       0%   { transform: translateX(-50%) scale(0.94); }
       55%  { transform: translateX(-50%) scale(1.035); }
@@ -197,11 +210,11 @@
       background: rgba(245, 214, 138, 0.14) !important;
     }
 
-    /* Initial Translucent Center Hint */
+    /* Initial Translucent Hint (Positioned at 40% screen height) */
     #center-hint {
       position: fixed;
       left: 50%;
-      top: 50%;
+      top: 40%;
       transform: translate(-50%, -50%);
       z-index: 42;
       pointer-events: none;
@@ -713,7 +726,7 @@
       const CARD_STYLES = [
         {
           name: 'Black',
-          msg: ['Stealing your smile was', 'the only real plan today.'],
+          msg: ['Kinda just wanted to', 'make you smile today.'],
           paper: '#09080b',
           paperCenter: '#17131a',
           paperEdge: [0.78, 0.52, 0.56],
@@ -727,7 +740,7 @@
         },
         {
           name: 'Midnight',
-          msg: ['Rare blooms, chosen', 'for someone even rarer.'],
+          msg: ['Just so you know,', 'you and flowers are an', 'exquisite combination.'],
           paper: '#0a0d16',
           paperCenter: '#13192a',
           paperEdge: [0.70, 0.57, 0.32],
@@ -741,7 +754,7 @@
         },
         {
           name: 'Ivory',
-          msg: ["Some things don't need", 'an occasion—just you.'],
+          msg: ['Just checking if my', 'favourite flower has some', 'flowers of her own.'],
           paper: '#f5efe6',
           paperCenter: '#fbf8f2',
           paperEdge: [0.85, 0.79, 0.72],
@@ -755,7 +768,7 @@
         },
         {
           name: 'Blush',
-          msg: ['A quiet reminder of how', 'effortlessly you stand out.'],
+          msg: ['Somebody needs to remind', 'you that flowers are', 'practically your birthright.'],
           paper: '#f6e7e9',
           paperCenter: '#fcf3f4',
           paperEdge: [0.88, 0.78, 0.80],
@@ -769,7 +782,7 @@
         },
         {
           name: 'Burgundy',
-          msg: ['Velvet petals, arranged', 'with only you in mind.'],
+          msg: ['A little bouquet for', 'someone who makes the', 'world a prettier place.'],
           paper: '#240912',
           paperCenter: '#38101d',
           paperEdge: [0.64, 0.50, 0.28],
@@ -783,7 +796,7 @@
         },
         {
           name: 'Emerald',
-          msg: ['No grand reason—just', 'thought you deserved these.'],
+          msg: ['The flowers wanted to', "meet you. I couldn't say no."],
           paper: '#061a14',
           paperCenter: '#0d2e23',
           paperEdge: [0.72, 0.59, 0.30],
@@ -797,7 +810,7 @@
         },
         {
           name: 'Lavender',
-          msg: ['Timeless flowers, made', 'never to lose their bloom.'],
+          msg: ['Just really wanted to', 'make you smile today.'],
           paper: '#efe9f7',
           paperCenter: '#f8f5fc',
           paperEdge: [0.80, 0.74, 0.88],
@@ -811,7 +824,7 @@
         },
         {
           name: 'Navy',
-          msg: ['For the one person worth', 'crafting something timeless.'],
+          msg: ['Just the only way', 'I know to make a', 'beautiful girl smile'],
           paper: '#071124',
           paperCenter: '#102242',
           paperEdge: [0.74, 0.80, 0.90],
@@ -1071,16 +1084,6 @@
         camTargetPitch: 0.08,
         wind: 0.0,
         windTarget: 0.0,
-        tiltYaw: 0.0,
-        tiltPitch: 0.0,
-        tiltTargetYaw: 0.0,
-        tiltTargetPitch: 0.0,
-        tiltBaseBeta: null,
-        tiltBaseGamma: null,
-        tiltLastBeta: null,
-        tiltLastGamma: null,
-        tiltActive: false,
-        tiltPermRequested: false,
         rattleTime: 0.0,
         rattleScale: 1.0,
         isDragging: false,
@@ -1089,6 +1092,7 @@
         isCapturingPhoto: false,
         // Walkthrough: 'cards' | 'modal_colors' | 'colors' | 'modal_flowers' | 'flowers' | 'done'
         guidePhase: 'cards',
+        guideReady: false,
         showCenterHint: true,
         cardTaps: 0,
         colorTaps: 0,
@@ -1186,14 +1190,15 @@
         clearGuideHighlights();
 
         const isModalStep = (state.guidePhase === 'modal_colors' || state.guidePhase === 'modal_flowers');
-        if (state.phase === 'wrapped' || !isWalkthroughActive() || isModalStep) {
-          pill.classList.remove('visible');
+        if (state.phase === 'wrapped' || !state.guideReady || !isWalkthroughActive() || isModalStep) {
+          pill.classList.remove('visible', 'pulse-border');
           arrow.classList.remove('visible');
           centerHint.classList.remove('visible');
           return;
         }
 
         centerHint.classList.toggle('visible', state.showCenterHint);
+        pill.classList.toggle('pulse-border', state.showCenterHint);
         if (pill.textContent !== state.guideText) {
           pill.textContent = state.guideText;
           pill.classList.remove('pop');
@@ -1233,12 +1238,17 @@
           state.guidePhase = 'flowers';
           state.flowerSeenCount = 1;
           state.guideText = 'Tap Flower to meet all 8 bouquets ✨';
+          easeCameraTo(0.08, 0.78);
           updateGuideUI();
         }
       }
 
       function onCardTappedForGuide() {
         if (state.guidePhase !== 'cards' || state.walkthroughDisabled) return;
+        if (!state.guideReady) {
+          clearTimeout(openGuideTimer);
+          state.guideReady = true;
+        }
         // Remove initial center hint immediately on first instructed tap
         if (state.showCenterHint) {
           state.showCenterHint = false;
@@ -1400,14 +1410,15 @@
       // =======================================================================
       const CARD_TEX_W = 1024;
       const CARD_TEX_H = 680;
+      const CARD_TEX_SCALE = 2.0;
       const cardFrontCanvas = document.createElement('canvas');
-      cardFrontCanvas.width = CARD_TEX_W;
-      cardFrontCanvas.height = CARD_TEX_H;
+      cardFrontCanvas.width = Math.round(CARD_TEX_W * CARD_TEX_SCALE);
+      cardFrontCanvas.height = Math.round(CARD_TEX_H * CARD_TEX_SCALE);
       const cardFrontCtx = cardFrontCanvas.getContext('2d');
 
       const cardBackCanvas = document.createElement('canvas');
-      cardBackCanvas.width = CARD_TEX_W;
-      cardBackCanvas.height = CARD_TEX_H;
+      cardBackCanvas.width = Math.round(CARD_TEX_W * CARD_TEX_SCALE);
+      cardBackCanvas.height = Math.round(CARD_TEX_H * CARD_TEX_SCALE);
       const cardBackCtx = cardBackCanvas.getContext('2d');
 
       const giftTagCanvas = document.createElement('canvas');
@@ -1548,26 +1559,34 @@
 
       function renderCardFrontTexture() {
         const st = CARD_STYLES[state.cardStyleIdx];
+        cardFrontCtx.setTransform(CARD_TEX_SCALE, 0, 0, CARD_TEX_SCALE, 0, 0);
         drawPaperGrain(cardFrontCtx, CARD_TEX_W, CARD_TEX_H, st);
         drawOrnateBorder(cardFrontCtx, CARD_TEX_W, CARD_TEX_H, st.border);
-        drawBotanicalMotif(cardFrontCtx, CARD_TEX_W * 0.5, 92, 0.85, st.motif);
+        drawBotanicalMotif(cardFrontCtx, CARD_TEX_W * 0.5, 76, 0.74, st.motif);
 
         cardFrontCtx.textAlign = 'center';
         cardFrontCtx.textBaseline = 'middle';
         cardFrontCtx.fillStyle = st.msgInk;
-        cardFrontCtx.font = 'italic 400 62px "Palatino Linotype", Georgia, "Times New Roman", serif';
-        const msgLines = st.msg || ['Stealing your smile was', 'kinda my plan today...'];
-        cardFrontCtx.fillText(msgLines[0], CARD_TEX_W * 0.5, 252, CARD_TEX_W - 140);
-        cardFrontCtx.fillText(msgLines[1], CARD_TEX_W * 0.5, 330, CARD_TEX_W - 140);
+        const msgLines = st.msg || ['Kinda just wanted to', 'make you smile today.'];
+        if (msgLines.length >= 3) {
+          cardFrontCtx.font = 'italic 600 62px "Palatino Linotype", Georgia, "Times New Roman", serif';
+          cardFrontCtx.fillText(msgLines[0], CARD_TEX_W * 0.5, 200, CARD_TEX_W - 108);
+          cardFrontCtx.fillText(msgLines[1], CARD_TEX_W * 0.5, 270, CARD_TEX_W - 108);
+          cardFrontCtx.fillText(msgLines[2], CARD_TEX_W * 0.5, 340, CARD_TEX_W - 108);
+        } else {
+          cardFrontCtx.font = 'italic 600 72px "Palatino Linotype", Georgia, "Times New Roman", serif';
+          cardFrontCtx.fillText(msgLines[0], CARD_TEX_W * 0.5, 236, CARD_TEX_W - 116);
+          cardFrontCtx.fillText(msgLines[1], CARD_TEX_W * 0.5, 322, CARD_TEX_W - 116);
+        }
 
-        const nameText = 'Tanu ji';
+        const nameText = 'Tanuja';
         cardFrontCtx.fillStyle = st.nameInk;
-        cardFrontCtx.font = 'italic 600 108px "Palatino Linotype", Georgia, "Times New Roman", serif';
+        cardFrontCtx.font = 'italic 700 120px "Palatino Linotype", Georgia, "Times New Roman", serif';
         const textW = cardFrontCtx.measureText(nameText).width;
-        const heartSize = 66, gap = 22;
+        const heartSize = 72, gap = 22;
         const totalW = textW + gap + heartSize;
         const startX = (CARD_TEX_W - totalW) * 0.5;
-        const nameY = 474;
+        const nameY = 486;
 
         cardFrontCtx.textAlign = 'left';
         cardFrontCtx.fillText(nameText, startX, nameY);
@@ -1577,13 +1596,14 @@
           cardFrontCtx.textAlign = 'right';
           cardFrontCtx.textBaseline = 'bottom';
           cardFrontCtx.fillStyle = st.sigInk;
-          cardFrontCtx.font = 'italic 500 35px "Palatino Linotype", Georgia, "Times New Roman", serif';
-          cardFrontCtx.fillText('by ashu', CARD_TEX_W - 56, CARD_TEX_H - 48);
+          cardFrontCtx.font = 'italic 600 44px "Palatino Linotype", Georgia, "Times New Roman", serif';
+          cardFrontCtx.fillText('by ashu', CARD_TEX_W - 52, CARD_TEX_H - 42);
         }
       }
 
       function renderCardBackTexture() {
         const st = CARD_STYLES[state.cardStyleIdx];
+        cardBackCtx.setTransform(CARD_TEX_SCALE, 0, 0, CARD_TEX_SCALE, 0, 0);
         drawPaperGrain(cardBackCtx, CARD_TEX_W, CARD_TEX_H, st);
         drawOrnateBorder(cardBackCtx, CARD_TEX_W, CARD_TEX_H, st.border);
         drawBotanicalMotif(cardBackCtx, CARD_TEX_W * 0.5, 84, 0.62, st.motif);
@@ -1604,7 +1624,7 @@
       }
 
       function renderGiftTextures() {
-        // --- GIFT TAG ("For Tanu ji") ---
+        // --- GIFT TAG ("For Tanuja") ---
         const gt = giftTagCtx;
         const grad = gt.createLinearGradient(0, 0, 512, 256);
         grad.addColorStop(0, '#f3dba0');
@@ -1620,7 +1640,7 @@
         gt.textAlign = 'center';
         gt.textBaseline = 'middle';
         gt.font = 'italic 600 58px "Palatino Linotype", Georgia, serif';
-        gt.fillText('For Tanu ji', 256, 134);
+        gt.fillText('For Tanuja', 256, 134);
 
         // --- GIFT BOX FRONT FACE ("tap me" foil-stamped directly on midnight velvet) ---
         const gf = giftFrontCtx;
@@ -1661,13 +1681,13 @@
       // =======================================================================
       const MESH_STRIDE = 10;
       const WAIST_Y = -0.34;
-      const CARD_W = 0.50;
-      const CARD_H = 0.325;
+      const CARD_W = 0.535;
+      const CARD_H = 0.348;
       const CARD_THICK = 0.011;
-      const CARD_POS = [0.10, -0.04, 0.44];
-      const CARD_TILT_X = -9 * Math.PI / 180;
-      const CARD_YAW_Y = -9 * Math.PI / 180;
-      const CARD_ROLL_Z = -3.5 * Math.PI / 180;
+      const CARD_POS = [0.07, -0.045, 0.46];
+      const CARD_TILT_X = -3.5 * Math.PI / 180;
+      const CARD_YAW_Y = -4.0 * Math.PI / 180;
+      const CARD_ROLL_Z = -2.0 * Math.PI / 180;
 
       function transformCardLocal(lx, ly, lz) {
         const cz = Math.cos(CARD_ROLL_Z), sz = Math.sin(CARD_ROLL_Z);
@@ -3494,7 +3514,7 @@
       let useWebGL = false;
       let viewW = window.innerWidth || 390;
       let viewH = window.innerHeight || 844;
-      let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      let dpr = Math.min(window.devicePixelRatio || 1, 3.0);
 
       let progSolid = null, progPts = null, progLine = null, progDust = null, progAir = null;
       let vaoCard = null, vaoGift = null, vaoPts = null, vaoHair = null, vaoConn = null, vaoDust = null, vaoAir = null;
@@ -3753,8 +3773,8 @@ void main() {
   if (vAlphaFade < 0.02) discard;
 
   if (vMat < 1.5) {
-    vec2 p = (vUv - 0.5) * vec2(0.50, 0.325);
-    vec2 b = vec2(0.25, 0.1625) - vec2(0.020);
+    vec2 p = (vUv - 0.5) * vec2(0.535, 0.348);
+    vec2 b = vec2(0.2675, 0.174) - vec2(0.020);
     vec2 q = abs(p) - b;
     float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.020;
     if (d > 0.0) discard;
@@ -3771,10 +3791,10 @@ void main() {
   vec3 col;
   if (vMat < 0.5) {
     vec3 tex = texture(uTexFront, vUv).rgb;
-    col = tex * (vec3(0.84 + 0.22 * ndl) + uBounceTint * (0.06 + 0.09 * rim));
+    col = tex * (vec3(0.93 + 0.14 * ndl) + uBounceTint * (0.05 + 0.07 * rim));
   } else if (vMat < 1.5) {
     vec3 tex = texture(uTexBack, vUv).rgb;
-    col = tex * (vec3(0.82 + 0.22 * ndl) + uBounceTint * (0.06 + 0.09 * rim));
+    col = tex * (vec3(0.91 + 0.14 * ndl) + uBounceTint * (0.05 + 0.07 * rim));
   } else if (vMat < 2.5) {
     col = uEdgeColor * (0.74 + 0.28 * ndl) + uBounceTint * 0.06;
   } else if (vMat < 3.5) {
@@ -4413,8 +4433,8 @@ void main() {
         const pal = PALETTES[state.paletteIdx];
         const cardSt = CARD_STYLES[state.cardStyleIdx];
         const aspect = viewW / Math.max(1, viewH);
-        const yaw = state.yaw + state.tiltYaw;
-        const pitch = clamp(state.pitch + state.tiltPitch, -0.72, 0.86);
+        const yaw = state.yaw;
+        const pitch = state.pitch;
 
         let giftOpenProg = 0, showGift = false, bloomProg = 0, burstProg = 0, cardReveal = 0;
         if (state.phase === 'wrapped') {
@@ -4458,12 +4478,15 @@ void main() {
         gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, texBoxFront);  gl.uniform1i(uLoc.sTexBF, 3);
 
         if (showGift) {
+          const giftFitZoom = Math.min(2.62 * aspect, 2.05);
+          gl.uniform1f(uLoc.sZoom, giftFitZoom * (state.zoom / DEFAULT_ZOOM));
           gl.uniform1i(uLoc.sMode, 1);
           gl.uniform1f(uLoc.sReveal, giftOpenProg);
           gl.bindVertexArray(vaoGift);
           gl.drawArrays(gl.TRIANGLES, 0, giftVertexCount);
         }
         if (cardReveal > 0.01) {
+          gl.uniform1f(uLoc.sZoom, state.zoom);
           gl.uniform1i(uLoc.sMode, 0);
           gl.uniform1f(uLoc.sReveal, cardReveal);
           gl.bindVertexArray(vaoCard);
@@ -4566,110 +4589,45 @@ void main() {
       }
 
       // =======================================================================
-      // 7. PHONE-TILT PARALLAX, GIFT OPENING & ZERO AUTO-ROTATION LOOP
+      // 7. GIFT OPENING & ZERO AUTO-ROTATION FRICTION LOOP
       // =======================================================================
-      function onDeviceOrientation(e) {
-        if (e.beta == null || e.gamma == null) return;
-        const beta = e.beta;
-        const gamma = e.gamma;
-        state.tiltActive = true;
-
-        // First reading or fresh recalibration after drag sets the user's natural holding angle
-        if (state.tiltBaseBeta === null || state.tiltBaseGamma === null) {
-          state.tiltBaseBeta = beta;
-          state.tiltBaseGamma = gamma;
-          state.tiltLastBeta = beta;
-          state.tiltLastGamma = gamma;
-          return;
-        }
-
-        // Freeze tilt baseline smoothly while finger is dragging
-        if (state.isDragging) {
-          state.tiltBaseBeta = beta;
-          state.tiltBaseGamma = gamma;
-          state.tiltTargetYaw = 0;
-          state.tiltTargetPitch = 0;
-          state.tiltLastBeta = beta;
-          state.tiltLastGamma = gamma;
-          return;
-        }
-
-        // Gently adapt baseline over time so shifting posture stays centered
-        state.tiltBaseBeta = lerp(state.tiltBaseBeta, beta, 0.015);
-        state.tiltBaseGamma = lerp(state.tiltBaseGamma, gamma, 0.015);
-
-        const dGamma = clamp((gamma - state.tiltBaseGamma) / 34.0, -1.0, 1.0);
-        const dBeta  = clamp((beta  - state.tiltBaseBeta)  / 28.0, -1.0, 1.0);
-
-        state.tiltTargetYaw   = dGamma * 0.26;
-        state.tiltTargetPitch = dBeta  * 0.19;
-
-        // Subtle tactile breeze ripple when tilting the phone briskly
-        if (state.tiltLastGamma !== null && Math.abs(state.yawVel) < 0.08) {
-          const tiltRate = clamp((gamma - state.tiltLastGamma) * 0.09, -0.75, 0.75);
-          if (Math.abs(tiltRate) > 0.04) {
-            state.windTarget = lerp(state.windTarget, tiltRate, 0.35);
-          }
-        }
-        state.tiltLastBeta = beta;
-        state.tiltLastGamma = gamma;
-      }
-
-      let tiltListening = false;
-      function attachTiltListener() {
-        if (tiltListening || typeof window === 'undefined' || !('DeviceOrientationEvent' in window)) return;
-        tiltListening = true;
-        window.addEventListener('deviceorientation', onDeviceOrientation, true);
-      }
-
-      function enableTiltParallaxFromGesture() {
-        if (typeof DeviceOrientationEvent === 'undefined') return;
-        if (typeof DeviceOrientationEvent.requestPermission === 'function') {
-          if (state.tiltPermRequested) return;
-          state.tiltPermRequested = true;
-          DeviceOrientationEvent.requestPermission()
-            .then((res) => { if (res === 'granted') attachTiltListener(); })
-            .catch(() => {});
-        } else {
-          attachTiltListener();
-        }
-      }
-
-      function recenterTiltBaseline() {
-        state.tiltBaseBeta = state.tiltLastBeta;
-        state.tiltBaseGamma = state.tiltLastGamma;
-        state.tiltTargetYaw = 0;
-        state.tiltTargetPitch = 0;
-      }
-
       let openHudTimer = null;
+      let openGuideTimer = null;
       function openGift() {
-        enableTiltParallaxFromGesture();
         if (state.phase !== 'wrapped') return;
         state.phase = 'opening';
         state.openElapsed = 0;
+        state.guideReady = false;
         state.targetZoom = DEFAULT_ZOOM;
         easeCameraTo(0.08, 0.90);
 
         clearTimeout(openHudTimer);
+        clearTimeout(openGuideTimer);
         openHudTimer = setTimeout(() => {
           if (state.phase !== 'wrapped') {
             $('hud-top').classList.remove('wrapped-hidden');
             $('hud-bottom').classList.remove('ui-hidden');
-            if (!state.walkthroughDisabled) {
-              setTimeout(updateGuideUI, 340);
-            }
           }
         }, 1350);
+
+        // Give a 3-second buffer after the bouquet finishes blooming before showing the walkthrough overlay
+        openGuideTimer = setTimeout(() => {
+          if (state.phase !== 'wrapped' && !state.walkthroughDisabled) {
+            state.guideReady = true;
+            updateGuideUI();
+          }
+        }, Math.round(state.openDuration * 1000) + 3000);
       }
 
       function replayFromGiftBox() {
         clearTimeout(openHudTimer);
+        clearTimeout(openGuideTimer);
         clearTimeout(stepModalTimer);
         clearTimeout(finalModalTimer);
         closeStepModal();
         closeFinalModal();
         state.walkthroughDisabled = true;
+        state.guideReady = false;
         state.guidePhase = 'done';
         state.showCenterHint = false;
         state.phase = 'wrapped';
@@ -4682,7 +4640,6 @@ void main() {
         state.camEaseTimer = 0;
         state.wind = 0;
         state.windTarget = 0;
-        recenterTiltBaseline();
         state.rattleTime = 0;
         state.rattleScale = 1.0;
         state.zoom = DEFAULT_ZOOM;
@@ -4752,13 +4709,6 @@ void main() {
           }
         }
 
-        // Smoothly damp phone-tilt parallax (settles cleanly to 0 while dragging)
-        const tiltDamp = 1.0 - Math.exp(-dt * (state.isDragging ? 10.0 : 5.5));
-        state.tiltYaw   = lerp(state.tiltYaw,   state.isDragging ? 0 : state.tiltTargetYaw,   tiltDamp);
-        state.tiltPitch = lerp(state.tiltPitch, state.isDragging ? 0 : state.tiltTargetPitch, tiltDamp);
-        if (Math.abs(state.tiltYaw) < 0.0005) state.tiltYaw = 0;
-        if (Math.abs(state.tiltPitch) < 0.0005) state.tiltPitch = 0;
-
         const zoomDamp = 1.0 - Math.exp(-dt * 9.0);
         state.zoom = lerp(state.zoom, state.targetZoom, zoomDamp);
 
@@ -4780,7 +4730,6 @@ void main() {
         let smoothVy = 0;
 
         canvas.addEventListener('pointerdown', (e) => {
-          enableTiltParallaxFromGesture();
           try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
           pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
           moved = false;
@@ -4838,7 +4787,6 @@ void main() {
           if (pointers.size < 2) lastPinchDist = 0;
           if (pointers.size === 0) {
             state.isDragging = false;
-            recenterTiltBaseline();
           }
 
           if (wasSingle && moved) {
@@ -4918,6 +4866,7 @@ void main() {
 
           buildCurrentBouquet();
           state.morphElapsed = 0;
+          easeCameraTo(0.08, 0.72);
           showToast(`${fl.icon} ${fl.name}`, 1300);
           onFlowerTappedForGuide(fl);
         });
@@ -4953,7 +4902,7 @@ void main() {
       function handleResize() {
         viewW = window.innerWidth || 390;
         viewH = window.innerHeight || 844;
-        dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        dpr = Math.min(window.devicePixelRatio || 1, 3.0);
         canvas.width = Math.max(2, Math.floor(viewW * dpr));
         canvas.height = Math.max(2, Math.floor(viewH * dpr));
         updateGuideUI();
@@ -4972,9 +4921,6 @@ void main() {
         renderGiftTextures();
         renderCardTextures();
         buildCurrentBouquet();
-        if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission !== 'function') {
-          attachTiltListener();
-        }
         requestAnimationFrame(animate);
       }
 
